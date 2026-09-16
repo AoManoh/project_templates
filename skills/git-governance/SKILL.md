@@ -11,7 +11,7 @@ description: >-
 # Git 协作治理 Skill
 
 **skill_id**: `git-governance`
-**版本**: 2.2.2
+**版本**: 2.2.3
 **output_dir**: `docs/work-logs/`
 **SPEC**: [SPEC.md](./SPEC.md)
 
@@ -34,7 +34,7 @@ description: >-
 | status、fetch、ahead/behind、dirty worktree | §5 |
 | 分叉、merge、rebase、reset、force push | §6–7 |
 | 完整事实已给定，只生成普通 message，不读取 diff | 直接用本文件 §6，不加载 SPEC |
-| staged 范围、原子 commit、message 评审、引用或 breaking 歧义 | §8–9 |
+| staged 范围、原子 commit、子进程成组变更、message 评审、引用或 breaking 歧义 | §8–9；涉及独立 worktree 时加读 §11 |
 | cherry-pick、revert，包括冲突和生成 commit | §6–9 适用段；错误时 §12；退出时 §14.2–14.3 |
 | push、远端 OID、protected branch | §10 |
 | branch/worktree、多 Agent 并发与回收 | §11 |
