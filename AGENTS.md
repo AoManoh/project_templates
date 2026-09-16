@@ -6,7 +6,7 @@
 
 【工作流程】
 
-1. 确认模板文件已复制到项目根目录（AGENTS.md、skills/、docs/）
+1. 确认模板文件已复制到项目根目录（AGENTS.md、.devin/、skills/、docs/）
 2. 读取 skills/requirements-governance/SKILL.md 与 SPEC.md，把新项目启动作为需求治理任务处理
 3. 与用户讨论项目需求，确认：项目名称、类型、核心定位、非目标、技术栈、目录结构、核心模块、验证入口、仓库公开性形态（public-open-source / public-template / private-internal）
 4. 当前决定只缺单一外部事实时，由当前 owner 直接查证并记录；需要跨源比较或多步探索/分析时，才读取 skills/search-planning/SKILL.md 与 SPEC.md，并将已执行的调研依据按需归档到 docs/references/
@@ -165,7 +165,10 @@
 ```
 {{项目名称}}/
 ├── AGENTS.md                  # 本文件：AI Agent 和开发者核心指南
-├── skills/                    # AI Skill 定义（技能规范，不存放产出物）
+├── .devin/                    # Devin CLI 项目级配置
+│   └── skills/
+│       └── devin-subprocess-governance/ # Devin ACP 与 devin -p 子进程治理
+├── skills/                    # 跨客户端治理 Skill 定义（技能规范，不存放产出物）
 │   ├── work-logs/             # 工作日志技能
 │   ├── code-review/           # 质量保障技能
 │   ├── pua/                   # 项目级共享激励技能
@@ -185,6 +188,7 @@
 │   ├── code-review/           # 质量保障报告产出目录（含 _inputs/_codex_raw/_codex_failures 工作子目录）
 │   ├── codex/                 # Codex 编排产出目录
 │   ├── deepwiki/              # DeepWiki 文档产出目录
+│   ├── devin-subprocess/      # Devin 子进程运行回执、原始输出与 session 清单
 │   ├── development/           # 开发治理产出目录
 │   ├── refactor/              # 重构治理产出目录
 │   ├── debug/                 # 系统化调试产出目录
@@ -198,7 +202,8 @@
 
 | 目录                 | 定位         | 说明                                                                                                                           |
 | -------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `skills/`          | Skill 定义   | 存放 AI 技能的规范文档，不存放产出物                                                                                           |
+| `.devin/skills/`   | Devin Skill  | 存放 Devin CLI 直接发现的项目级 Skill；直接 Skill 在此维护完整契约，发现适配器只指向其声明的 canonical Skill                 |
+| `skills/`          | 共享 Skill   | 存放跨客户端治理 Skill 的规范文档，不存放产出物                                                                                 |
 | `docs/_fragments/` | 静态片段     | 环境管理、TypeScript 配置等可复用环境与配置片段                                                                                |
 | `docs/*/`          | 产出目录空壳 | 各 Skill 的输出目录；本地产物默认不提交                                                                                        |
 
@@ -247,7 +252,7 @@ Skill 调度采用"主治理 Skill + 行为型 Overlay Skill"模型：
 - 行为型 Overlay Skill 不拥有主产物目录，只增强执行强度、主动性、失败恢复、反偷懒和证据压力。
 - `pua` 是默认行为型 Overlay Skill；它可以与开发、调试、review、Git、需求治理等主治理 Skill 并用，但不得替代这些 Skill 的 owner。
 - 不能用"这是小问题"作为跳过 Skill 的默认理由；若明显相关的 Skill 未被采用，必须能说明它为什么不适用。
-- 如果平台内置 Skill 工具、用户目录、缓存目录或项目外旧版 Skill 与当前项目根 `skills/` 下同名文件冲突，以当前项目根下的本地 `skills/*/SKILL.md` 与 `SPEC.md` 为权威来源。
+- `.devin/skills/*` 可以是完整的 Devin 项目级 Skill，也可以是明确指向 `skills/*` 的发现适配器。完整 Skill 以自身目录为权威来源；发现适配器只负责路由，以其声明的 canonical Skill 为权威来源。平台内置 Skill、用户目录、缓存目录或项目外旧版 Skill 不得覆盖这两类项目事实源；同名项目 Skill 没有明确适配关系时停止并消除冲突。
 
 选定 Skill 后，读取其 `SKILL.md`（必要时含 `SPEC.md`），以 Skill 自身声明的触发条件、output_dir 和执行流程为准。Skill 契约加载是持续义务，不是一次性动作：每当执行进入该 Skill 管辖的动作域（如 git commit 进入 git-governance、代码开发进入 development-governance），模型对规则的记忆不可替代当前会话中实际加载的 SPEC 内容——这是 `GATE-SOURCE`「不以记忆替代权威来源」在 Skill 层面的延伸。多个产出型 Skill 同时匹配时，按任务主目标选择主产物目录。
 
@@ -262,6 +267,7 @@ Skill 调度采用"主治理 Skill + 行为型 Overlay Skill"模型：
 | development-governance  | [skills/development-governance/SKILL.md](skills/development-governance/SKILL.md)   | 中风险及以上开发闭环                       |
 | deepwiki                | [skills/deepwiki/SKILL.md](skills/deepwiki/SKILL.md)                               | 项目文档生成治理                           |
 | codex-orchestration     | [skills/codex-orchestration/SKILL.md](skills/codex-orchestration/SKILL.md)         | Codex CLI 非交互执行，仅用户显式要求时使用 |
+| devin-subprocess-governance | [.devin/skills/devin-subprocess-governance/SKILL.md](.devin/skills/devin-subprocess-governance/SKILL.md) | Devin ACP 批量推理、`devin -p` 开发作业、缓存计量与 session 回收 |
 | git-governance          | [skills/git-governance/SKILL.md](skills/git-governance/SKILL.md)                   | Git 同步、提交、冲突和高风险历史操作       |
 | refactor-governance     | [skills/refactor-governance/SKILL.md](skills/refactor-governance/SKILL.md)         | 重构、迁移、兼容层和旧事实源清理           |
 | requirements-governance | [skills/requirements-governance/SKILL.md](skills/requirements-governance/SKILL.md) | 需求对齐、方案讨论和 PRD                   |
@@ -281,6 +287,7 @@ Skill 调度采用"主治理 Skill + 行为型 Overlay Skill"模型：
 - 产出型 Skill 之间可以共享同一 output_dir（如 `git-governance` 的协作决策记录写入 `docs/work-logs/`，与 `work-logs` 共用目录）；共享时仍按任务主目标判定 owner，不重复产出。
 - `systematic-debugging` 已在根因未知时取得 owner 后才确认根因的中高风险仓库内修复，不因应用 `development-governance` 门禁而自动 handoff；development 只作 collaborator，不创建 `docs/development/` 第二主记录，门禁证据写回当前 debug 产物。此专用例外覆盖当前 development 1.1 对开发记录的无条件要求，直至其标准化批次正式对齐。
 - `pua` 可以叠加到任何主治理 Skill 上；当出现卡壳、失败、用户纠正、验证缺失、反复同思路微调、空口完成风险、被动等待或规则虚化时，必须触发其压力升级与方法论切换。
+- 只有用户明确要求 Devin 子进程时才触发 `devin-subprocess-governance`。批量同类、无仓库工具且可机械校验的条目使用 ACP ask 续答；读取仓库、修改代码或运行命令的作业使用独立 worktree 中的 `devin -p`。该 Skill 只作执行提供器和证据 collaborator，不取得当前 primary owner；子进程产生的成组变更必须 handoff 给 `git-governance` 按 SPEC §8.3 组装原子提交系列。
 - 新项目启动的主 Skill 固定为 `requirements-governance`；当前决定只缺单一外部事实时，由 requirements 直接查证并记录；需要跨源比较或多步探索/分析时，才触发 `search-planning`。其已执行产物只作证据，必须被需求文档或 `AGENTS.md` 引用后才进入当前决策。
 - canonical Skill 完成用户批准的正文实施与验证后，必须立即创建只包含该 Skill 及必要集成变更的 Git commit，并确认提交存在后再进入下一个 Skill；不得只留在未暂存工作区。
 
@@ -475,6 +482,7 @@ AI 助手不得把"工作量小、改动少、立即解决"作为默认优化目
 - 若使用辅助 reviewer，最终结论必须由主 AI 助手合并、去重并判断是否阻塞交付
 - 禁止因辅助 reviewer 不可用、网络失败或工具缺失跳过 review；必须降级为主 AI 助手直接审查并说明范围
 - 只有用户明确要求 Codex CLI 非交互执行、恢复或失败归档时，才触发 `codex-orchestration`
+- 只有用户明确要求 Devin 子进程时，才触发 `devin-subprocess-governance`；辅助子进程不能替代主 AI 助手的审查、业务验收和 Git 提交边界判断
 
 ---
 

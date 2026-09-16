@@ -44,6 +44,8 @@ coverage/
 # Cross-language test caches and coverage artifacts.
 # Project-specific test directories (tests/, __tests__/, spec/) are governed
 # via AGENTS.md "Test governance grading" instead of blanket-ignored here.
+__pycache__/
+*.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -109,3 +111,5 @@ $RECYCLE.BIN/
 !/docs/**/.gitkeep
 !/docs/_fragments/
 !/docs/_fragments/**
+/docs/devin-subprocess/**
+!/docs/devin-subprocess/.gitkeep
