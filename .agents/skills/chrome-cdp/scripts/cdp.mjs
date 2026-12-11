@@ -2061,8 +2061,8 @@ ENDPOINT BINDING
   webSocketDebuggerUrl. DevToolsActivePort/CDP_WS_URL never use HTTP discovery
   first; their browser WebSocket is used directly and must answer CDP. For
   stable shared-session use, bind explicitly:
-    CDP_PORT_FILE=/path/to/DevToolsActivePort node skills/chrome-cdp/scripts/cdp.mjs list
-    CDP_WS_URL=ws://127.0.0.1:<port>/devtools/browser/<id> node skills/chrome-cdp/scripts/cdp.mjs list
+    CDP_PORT_FILE=/path/to/DevToolsActivePort node .agents/skills/chrome-cdp/scripts/cdp.mjs list
+    CDP_WS_URL=ws://127.0.0.1:<port>/devtools/browser/<id> node .agents/skills/chrome-cdp/scripts/cdp.mjs list
 
 DEFAULT LOCAL-BROWSER RULE
   When the user asks to handshake/connect/inspect the local browser, the default
@@ -2086,7 +2086,7 @@ INSTANCE ISOLATION
   instance/session. This avoids collisions when multiple agents use Chrome in
   parallel on the same machine.
     Example:
-      CDP_INSTANCE_NAME=worker-a node skills/chrome-cdp/scripts/cdp.mjs list
+      CDP_INSTANCE_NAME=worker-a node .agents/skills/chrome-cdp/scripts/cdp.mjs list
 
 COORDINATE SYSTEM
   shot captures the viewport at the device's native resolution.

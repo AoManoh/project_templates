@@ -7,7 +7,7 @@
 
 ## 1. 目标
 
-本规范用于约束 `skills/pua/` 在当前模板仓库中的定位、边界和更新方式。
+本规范用于约束 `.agents/skills/pua/` 在当前模板仓库中的定位、边界和更新方式。
 
 为什么：`pua` 属于行为型 Overlay Skill，不是产出型治理器。如果不提前说明 owner 边界，就很容易和现有的治理 Skill 混成第二套流程；如果弱化其压力机制，又会失去它提升 AI power effort 的核心价值。
 
@@ -15,13 +15,13 @@
 
 ## 2. 本地定位
 
-### 2.1 为什么放在 `skills/pua/`
+### 2.1 为什么放在 `.agents/skills/pua/`
 
 因为在当前 `project_templates` 体系里：
 
-1. `skills/` 才是项目级 AI 能力 owner。
-2. `AGENTS.md` 通过 Skill 注册表和发现机制注册 `skills/*`。
-3. 任何项目级共享 AI 能力，都应优先并入 `skills/`，而不是另起第二套平行目录。
+1. `.agents/skills/` 才是项目级 AI 能力 owner。
+2. `AGENTS.md` 通过 Skill 注册表和发现机制注册 `.agents/skills/*`。
+3. 任何项目级共享 AI 能力，都应优先并入 `.agents/skills/`，而不是另起第二套平行目录。
 
 ### 2.2 为什么 `output_dir = N/A`
 
@@ -78,7 +78,7 @@
 
 本地化时遵循以下原则：
 
-1. **owner 不变更**：把它吸收到 `skills/`，而不是引入 `.agents/skills/` 平行体系。
+1. **owner 单一正本**：统一收纳在 `.agents/skills/`，不维护第二套平行技能目录。
 2. **压力机制不弱化**：强情绪话术、压力升级、失败模式选择器、能动性鞭策和完成前证据压力属于核心机制，不能删成普通提醒或弱化为无约束建议。
 3. **允许降敏但不去势**：可以根据项目公开性、表达风格和安全边界重写具体措辞，但必须保留其让 AI 主动切换方法论、搜索证据、读取源码和执行验证的强制效果。
 4. **只对 AI 自身施压**：强情绪话术只能用于 AI 自我驱动、自我纠偏和提升执行强度，不得羞辱用户、开发者或第三方，不得把压力转嫁给用户。
@@ -95,7 +95,7 @@
 建议的人工同步方式：
 
 1. 阅读上游 `codex/pua/SKILL.md`
-2. 对照当前本地 `skills/pua/SKILL.md`
+2. 对照当前本地 `.agents/skills/pua/SKILL.md`
 3. 只同步真正需要的触发条件、强制行为、强情绪话术、压力升级和核心方法论
 4. 若有重要结构变化，在本文件追加版本记录
 
@@ -105,14 +105,14 @@
 
 并入当前模板仓库后，应满足：
 
-1. `skills/pua/SKILL.md` 存在
-2. `skills/pua/SPEC.md` 存在
-3. `AGENTS.md` 根目录结构中出现 `skills/pua/`
+1. `.agents/skills/pua/SKILL.md` 存在
+2. `.agents/skills/pua/SPEC.md` 存在
+3. `AGENTS.md` 根目录结构中出现 `.agents/skills/pua/`
 4. `AGENTS.md` Skill 注册表中出现 `pua`
 5. `AGENTS.md` 明确允许 `output_dir = N/A` 的行为型 Skill
 6. `AGENTS.md` 明确主治理 Skill 与行为型 Overlay Skill 的调度关系
-7. `skills/pua/SKILL.md` 包含 `PUA-DIAGNOSIS`、压力升级、失败模式识别、能动性等级和安全边界
-8. `skills/pua/SKILL.md` §3.7 直接携带大厂味话术库、失败模式→味映射与自动选择机制，不再依赖外部片段
+7. `.agents/skills/pua/SKILL.md` 包含 `PUA-DIAGNOSIS`、压力升级、失败模式识别、能动性等级和安全边界
+8. `.agents/skills/pua/SKILL.md` §3.7 直接携带大厂味话术库、失败模式→味映射与自动选择机制，不再依赖外部片段
 
 ---
 

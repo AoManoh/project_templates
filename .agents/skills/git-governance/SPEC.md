@@ -299,7 +299,7 @@ git diff --cached
 
 Message 与 diff、已有代码一起，应足以让该读者开始判断实现是否符合描述。
 
-术语与解释深度按 `skills/engineering-writing-style/SPEC.md` §1.2 受众政策表的工程师档执行：通用工程术语（HTTP、JSON、goroutine、RSS、p50 等）直接使用、不加括号定义；项目私有概念首次出现给一句作用说明；标题与背景段写行为变化，机制名称放变更段。
+术语与解释深度按 `.agents/skills/engineering-writing-style/SPEC.md` §1.2 受众政策表的工程师档执行：通用工程术语（HTTP、JSON、goroutine、RSS、p50 等）直接使用、不加括号定义；项目私有概念首次出现给一句作用说明；标题与背景段写行为变化，机制名称放变更段。
 
 ### 9.2 标题
 

@@ -284,7 +284,7 @@ API 类报告的 5 要素适配：
 
 ### 9.1 相关文档
 
-- 快速参考：[README.md](../../docs/code-review/README.md)
+- 快速参考：[README.md](../../../docs/code-review/README.md)
 - AI 测试技能：[SKILL.md](./SKILL.md)
 
 ### 9.2 版本历史

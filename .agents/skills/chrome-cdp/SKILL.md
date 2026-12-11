@@ -22,19 +22,19 @@ Raw Chrome DevTools Protocol CLI. Connect directly over Node.js WebSocket, keep 
 
 1. Read this file to select the workflow.
 2. Read [SPEC.md](./SPEC.md) before diagnosing or changing CDP behavior.
-3. Run `node skills/chrome-cdp/scripts/cdp.mjs help` before using unfamiliar commands.
+3. Run `node .agents/skills/chrome-cdp/scripts/cdp.mjs help` before using unfamiliar commands.
 4. Read `scripts/cdp.mjs` only when implementing or debugging the CLI itself.
 
 ## Standard Workflow
 
 ```bash
-node skills/chrome-cdp/scripts/cdp.mjs status
-node skills/chrome-cdp/scripts/cdp.mjs doctor
-node skills/chrome-cdp/scripts/cdp.mjs list
-node skills/chrome-cdp/scripts/cdp.mjs windows
-node skills/chrome-cdp/scripts/cdp.mjs attach <target>
-node skills/chrome-cdp/scripts/cdp.mjs snap <target>
-node skills/chrome-cdp/scripts/cdp.mjs eval <target> 'document.title'
+node .agents/skills/chrome-cdp/scripts/cdp.mjs status
+node .agents/skills/chrome-cdp/scripts/cdp.mjs doctor
+node .agents/skills/chrome-cdp/scripts/cdp.mjs list
+node .agents/skills/chrome-cdp/scripts/cdp.mjs windows
+node .agents/skills/chrome-cdp/scripts/cdp.mjs attach <target>
+node .agents/skills/chrome-cdp/scripts/cdp.mjs snap <target>
+node .agents/skills/chrome-cdp/scripts/cdp.mjs eval <target> 'document.title'
 ```
 
 After `attach <target>`, reuse the same target prefix for page commands. Run `stop <target>` only when the work is finished.
@@ -65,11 +65,11 @@ Shared-session approval rule: run CDP handshake commands sequentially, never in 
 Use this helper only after the user explicitly requested a new dedicated browser instance. It is not a fallback for shared-session.
 
 ```bash
-bash skills/chrome-cdp/scripts/launch-isolated-chrome.sh worker-a about:blank
+bash .agents/skills/chrome-cdp/scripts/launch-isolated-chrome.sh worker-a about:blank
 source "$HOME/.cache/cdp-instances/worker-a/cdp-env.sh"
-node skills/chrome-cdp/scripts/cdp.mjs doctor
-node skills/chrome-cdp/scripts/cdp.mjs list
-node skills/chrome-cdp/scripts/cdp.mjs attach <target>
+node .agents/skills/chrome-cdp/scripts/cdp.mjs doctor
+node .agents/skills/chrome-cdp/scripts/cdp.mjs list
+node .agents/skills/chrome-cdp/scripts/cdp.mjs attach <target>
 ```
 
 ## Shared Session Binding
@@ -78,9 +78,9 @@ node skills/chrome-cdp/scripts/cdp.mjs attach <target>
 export CDP_PORT_FILE='/full/path/to/DevToolsActivePort'
 export CDP_INSTANCE_NAME='shared-main'
 export CDP_IDLE_TIMEOUT_MS=0
-node skills/chrome-cdp/scripts/cdp.mjs doctor
-node skills/chrome-cdp/scripts/cdp.mjs list
-node skills/chrome-cdp/scripts/cdp.mjs attach <target>
+node .agents/skills/chrome-cdp/scripts/cdp.mjs doctor
+node .agents/skills/chrome-cdp/scripts/cdp.mjs list
+node .agents/skills/chrome-cdp/scripts/cdp.mjs attach <target>
 ```
 
 If the browser WebSocket URL is already known:
@@ -88,8 +88,8 @@ If the browser WebSocket URL is already known:
 ```bash
 export CDP_WS_URL='ws://127.0.0.1:<port>/devtools/browser/<id>'
 export CDP_INSTANCE_NAME='shared-main'
-node skills/chrome-cdp/scripts/cdp.mjs list
-node skills/chrome-cdp/scripts/cdp.mjs attach <target>
+node .agents/skills/chrome-cdp/scripts/cdp.mjs list
+node .agents/skills/chrome-cdp/scripts/cdp.mjs attach <target>
 ```
 
 ## Command Groups
@@ -99,4 +99,4 @@ node skills/chrome-cdp/scripts/cdp.mjs attach <target>
 - Inspection: `snap`, `html`, `shot`, `net`
 - Interaction: `nav`, `eval`, `click`, `clickxy`, `type`, `loadall`, `evalraw`
 
-Use `node skills/chrome-cdp/scripts/cdp.mjs help` for argument details and the current command list.
+Use `node .agents/skills/chrome-cdp/scripts/cdp.mjs help` for argument details and the current command list.

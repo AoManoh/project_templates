@@ -57,7 +57,7 @@
 ### 3.1 通用命令
 
 ```bash
-bash skills/codex-orchestration/scripts/run_codex_exec.sh \
+bash .agents/skills/codex-orchestration/scripts/run_codex_exec.sh \
   --scope codex-task \
   --prompt-file docs/codex/_inputs/codex-task.prompt.md \
   --raw-dir docs/codex/_raw \

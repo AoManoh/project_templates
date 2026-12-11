@@ -29,7 +29,7 @@
 1. 用户最新明确确认。
 2. 当前真实源码、配置、测试、运行结果和验证输出。
 3. 当前阶段文档：`docs/requirements/`、`docs/development/`、`docs/refactor/`。
-4. `AGENTS.md` 与相关 `skills/*/SKILL.md` / `SPEC.md`。
+4. `AGENTS.md` 与相关 `.agents/skills/*/SKILL.md` / `SPEC.md`。
 5. 外部任务索引、历史工作日志、参考资料和旧对话上下文。
 
 外部任务索引位于最低事实层级，只能帮助定位下一步，不能覆盖上层来源。

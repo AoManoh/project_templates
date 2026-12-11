@@ -21,7 +21,7 @@
 
 当我开始一个新项目时，通常会按下面的流程使用这个仓库：
 
-1. 把当前模板目录里的 `AGENTS.md`、`skills/`、`docs/` 复制到新项目根目录。
+1. 把当前模板目录里的 `AGENTS.md`、`.agents/skills/`、`docs/` 复制到新项目根目录。
 2. 先和 AI 讨论需求，确认项目名称、项目类型、技术栈、目录结构、核心模块和架构设计。
 3. 让 AI 根据讨论结果初始化 `AGENTS.md`。
 4. 初始化时，AI 会把 `AGENTS.md` 里的占位符替换成项目真实内容，并按项目类型裁剪 `docs/_fragments/` 中的环境片段。
@@ -30,7 +30,7 @@
 
 一句话概括这套流程：
 
-> 先复制模板到项目里，再和 AI 对齐需求，由 AI 生成项目级 `AGENTS.md` 约束，之后让 `skills/` 驱动行为、让 `docs/` 沉淀证据。
+> 先复制模板到项目里，再和 AI 对齐需求，由 AI 生成项目级 `AGENTS.md` 约束，之后让 `.agents/skills/` 驱动行为、让 `docs/` 沉淀证据。
 
 ## 三个核心角色
 
@@ -40,9 +40,9 @@
 
 它负责定义当前项目的定位、架构、目录结构、环境管理、开发规范、Skill 发现机制、工作流程和恢复路径。这个仓库里的 `AGENTS.md` 是母版，不是最终项目规范；复制到具体项目后，需要由 AI 按实际需求实例化。
 
-### 2. `skills/`
+### 2. `.agents/skills/`
 
-`skills/` 存放的是治理规则，不是业务代码。
+`.agents/skills/` 存放的是治理规则，不是业务代码。
 
 每个 Skill 都负责一个明确的工作场景，例如：
 
@@ -105,7 +105,7 @@
 project_templates/
 ├── AGENTS.md
 ├── README.md
-├── skills/
+├── .agents/skills/
 │   ├── requirements-governance/
 │   ├── search-planning/
 │   ├── development-governance/

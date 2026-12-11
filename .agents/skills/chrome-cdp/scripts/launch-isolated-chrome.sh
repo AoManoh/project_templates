@@ -5,7 +5,7 @@ name="${1:-}"
 url="${2:-about:blank}"
 
 if [[ -z "$name" ]]; then
-  echo "Usage: bash skills/chrome-cdp/scripts/launch-isolated-chrome.sh <instance-name> [url]" >&2
+  echo "Usage: bash .agents/skills/chrome-cdp/scripts/launch-isolated-chrome.sh <instance-name> [url]" >&2
   exit 1
 fi
 
@@ -112,9 +112,9 @@ Port file: ${port_file}
 
 Use this instance with:
   source '${env_file}'
-  node skills/chrome-cdp/scripts/cdp.mjs doctor
-  node skills/chrome-cdp/scripts/cdp.mjs list
-  node skills/chrome-cdp/scripts/cdp.mjs attach <target>
+  node .agents/skills/chrome-cdp/scripts/cdp.mjs doctor
+  node .agents/skills/chrome-cdp/scripts/cdp.mjs list
+  node .agents/skills/chrome-cdp/scripts/cdp.mjs attach <target>
 EOF
 
 if [[ ! -f "$port_file" ]]; then

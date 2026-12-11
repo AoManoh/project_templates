@@ -222,7 +222,7 @@ python3 .devin/skills/devin-subprocess-governance/scripts/devin_job.py cleanup \
 
 子进程 handoff 必须提供未提交变更所在 worktree、baseline OID、最终 HEAD、完整改动路径和子进程验证结果。最终 HEAD 与 baseline 不同时停止 handoff，不替主 Agent改写历史。
 
-主 Agent 接收 handoff 后必须加载 `skills/git-governance/SPEC.md` §8.3。中心变化拆分、集成 worktree、逐 commit 编译与全量测试、系列决定记录和末尾整组验收只由该节裁决，本 Skill 不维护第二份 Git 流程。
+主 Agent 接收 handoff 后必须加载 `.agents/skills/git-governance/SPEC.md` §8.3。中心变化拆分、集成 worktree、逐 commit 编译与全量测试、系列决定记录和末尾整组验收只由该节裁决，本 Skill 不维护第二份 Git 流程。
 
 ## 11. 缓存与真实收益验收
 

@@ -4,7 +4,7 @@ set -euo pipefail
 usage() {
   cat <<'USAGE'
 用法:
-  bash skills/codex-orchestration/scripts/run_codex_exec.sh \
+  bash .agents/skills/codex-orchestration/scripts/run_codex_exec.sh \
     --scope <scope> \
     --prompt-file <path> \
     [--raw-dir <path>] \
@@ -124,7 +124,7 @@ if [[ "$heartbeat_secs" -gt 30 ]]; then
 fi
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-repo_root="$(cd "${script_dir}/../../../" && pwd)"
+repo_root="$(cd "${script_dir}/../../../../" && pwd)"
 cd "$repo_root"
 
 mkdir -p "$raw_dir" "$failure_dir"

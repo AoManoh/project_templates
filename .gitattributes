@@ -1,0 +1,11 @@
+/AGENTS.md text eol=lf
+/CLAUDE.md text eol=lf
+/README.md text eol=lf
+/.gitignore text eol=lf
+/.gitattributes text eol=lf
+/.agents/** text eol=lf
+/.devin/** text eol=lf
+/docs/_fragments/** text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.mjs text eol=lf

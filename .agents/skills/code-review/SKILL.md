@@ -34,7 +34,7 @@
 ### 1.3 关联规范
 
 报告格式标准详见：[SPEC.md](./SPEC.md)
-目录快速参考见：[../../docs/code-review/README.md](../../docs/code-review/README.md)
+目录快速参考见：[../../../docs/code-review/README.md](../../../docs/code-review/README.md)
 
 ---
 

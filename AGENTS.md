@@ -6,10 +6,10 @@
 
 【工作流程】
 
-1. 确认模板文件已复制到项目根目录（AGENTS.md、.devin/、skills/、docs/）
-2. 读取 skills/requirements-governance/SKILL.md 与 SPEC.md，把新项目启动作为需求治理任务处理
+1. 确认模板文件已复制到项目根目录（AGENTS.md、.devin/、.agents/skills/、docs/）
+2. 读取 .agents/skills/requirements-governance/SKILL.md 与 SPEC.md，把新项目启动作为需求治理任务处理
 3. 与用户讨论项目需求，确认：项目名称、类型、核心定位、非目标、技术栈、目录结构、核心模块、验证入口、仓库公开性形态（public-open-source / public-template / private-internal）
-4. 当前决定只缺单一外部事实时，由当前 owner 直接查证并记录；需要跨源比较或多步探索/分析时，才读取 skills/search-planning/SKILL.md 与 SPEC.md，并将已执行的调研依据按需归档到 docs/references/
+4. 当前决定只缺单一外部事实时，由当前 owner 直接查证并记录；需要跨源比较或多步探索/分析时，才读取 .agents/skills/search-planning/SKILL.md 与 SPEC.md，并将已执行的调研依据按需归档到 docs/references/
 5. 将需求收敛结果写入 docs/requirements/YYYY-MM-DD-project-kickoff.md
 6. 根据项目类型，保留 docs/_fragments/ 中对应的环境片段与行为型片段，删除不需要的片段，并同步删除 AGENTS.md 环境管理表格中对应的行
 7. 根据仓库公开性形态调整 .gitignore：private-internal 仓库可在项目级 .gitignore 中按需开放 docs/、tests/fixtures/ 等本地产物；public 形态保持模板默认规则
@@ -68,7 +68,7 @@
 | `GATE-ENCODING`  | 新建或修改任何文件                         | UTF-8 无 BOM，不破坏任何 Unicode 字符    | 见 §0.4：Windows 用 .NET `WriteAllText`+`UTF8Encoding($false)`；禁用 `Set-Content -Encoding UTF8` 与 `Get-Content` 管道转存中文文件 | 乱码不可逆，会污染整个仓库     |
 | `GATE-EVIDENCE`  | 宣称"完成/修复/通过/可用/已解决"           | 先取得与声明匹配的实际证据并读取该证据类型必需结果，证据支持才宣称 | 见 §4：命令证据读取工具实际暴露的输出与状态；人工、统计或观测证据读取来源、窗口、判据和实际结果；禁止凭信心外推                                                                              | 防幻觉式完成与过度承诺         |
 | `GATE-PUBLICITY` | `git add` / `git commit` 前            | 通过公开性自检 4 问                      | 见 §6.4：先跑 `git status -sb` 与 `git diff --cached --name-only` 逐文件核对                                                            | 防密钥、内部数据、客户资料泄露 |
-| `GATE-ROOT`      | 写任何 `docs/*`、`skills/*` 或模板产物 | 先确认目标路径在当前项目根下             | 见 §2.1：项目根 = 当前 `AGENTS.md` 所在目录，非最近 `.git/`                                                                             | 防写到错误仓库或错误位置       |
+| `GATE-ROOT`      | 写任何 `docs/*`、`.agents/skills/*` 或模板产物 | 先确认目标路径在当前项目根下             | 见 §2.1：项目根 = 当前 `AGENTS.md` 所在目录，非最近 `.git/`                                                                             | 防写到错误仓库或错误位置       |
 | `GATE-SOURCE`    | 下结论、引用"事实"、基于既有信息决策       | 先按事实领域确认当前一手或权威来源再引用证据 | 见 §5：业务预期、仓库实现、目标运行和外部依赖各用本领域来源，记忆与旧日志不可裁决                                                                                   | 防基于过时信息继续演化         |
 | `GATE-SCOPE`     | 改动涉及架构、并发、资源、安全或破坏兼容   | 先给方案、权衡、风险、回退，等用户确认   | 见 §7.4 高风险行；不得用"最小改动"绕过架构边界                                                                                              | 防不可逆的架构与安全事故       |
 
@@ -155,10 +155,10 @@
 强制规则：
 
 1. 当前项目根目录 = 当前项目 `AGENTS.md` 所在目录。
-2. `docs/`、`skills/`、`scripts/`、各 Skill 的 `output_dir` 等相对路径，全部相对于该目录解析。
+2. `docs/`、`.agents/skills/`、`scripts/`、各 Skill 的 `output_dir` 等相对路径，全部相对于该目录解析。
 3. 不得仅按最近 `.git/` 所在目录推断项目根。
 4. 如果父目录不是 git 仓库、子目录才是 git 仓库，默认仍以当前项目 `AGENTS.md` 所在目录为准；只有在任务明确要求进入子仓库时，才允许切换上下文。
-5. 写入任何 `docs/*`、`skills/*` 或其他模板产物前，**必须先确认目标路径位于当前项目根目录之下**。
+5. 写入任何 `docs/*`、`.agents/skills/*` 或其他模板产物前，**必须先确认目标路径位于当前项目根目录之下**。
 
 ### 2.2 根目录结构
 
@@ -168,7 +168,7 @@
 ├── .devin/                    # Devin CLI 项目级配置
 │   └── skills/
 │       └── devin-subprocess-governance/ # Devin ACP 与 devin -p 子进程治理
-├── skills/                    # 跨客户端治理 Skill 定义（技能规范，不存放产出物）
+├── .agents/skills/                    # 跨客户端治理 Skill 定义（技能规范，不存放产出物）
 │   ├── work-logs/             # 工作日志技能
 │   ├── code-review/           # 质量保障技能
 │   ├── pua/                   # 项目级共享激励技能
@@ -203,7 +203,7 @@
 | 目录                 | 定位         | 说明                                                                                                                           |
 | -------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | `.devin/skills/`   | Devin Skill  | 存放 Devin CLI 直接发现的项目级 Skill；直接 Skill 在此维护完整契约，发现适配器只指向其声明的 canonical Skill                 |
-| `skills/`          | 共享 Skill   | 存放跨客户端治理 Skill 的规范文档，不存放产出物                                                                                 |
+| `.agents/skills/`          | 共享 Skill   | 存放跨客户端治理 Skill 的规范文档，不存放产出物                                                                                 |
 | `docs/_fragments/` | 静态片段     | 环境管理、TypeScript 配置等可复用环境与配置片段                                                                                |
 | `docs/*/`          | 产出目录空壳 | 各 Skill 的输出目录；本地产物默认不提交                                                                                        |
 
@@ -252,7 +252,7 @@ Skill 调度采用"主治理 Skill + 行为型 Overlay Skill"模型：
 - 行为型 Overlay Skill 不拥有主产物目录，只增强执行强度、主动性、失败恢复、反偷懒和证据压力。
 - `pua` 是默认行为型 Overlay Skill；它可以与开发、调试、review、Git、需求治理等主治理 Skill 并用，但不得替代这些 Skill 的 owner。
 - 不能用"这是小问题"作为跳过 Skill 的默认理由；若明显相关的 Skill 未被采用，必须能说明它为什么不适用。
-- `.devin/skills/*` 可以是完整的 Devin 项目级 Skill，也可以是明确指向 `skills/*` 的发现适配器。完整 Skill 以自身目录为权威来源；发现适配器只负责路由，以其声明的 canonical Skill 为权威来源。平台内置 Skill、用户目录、缓存目录或项目外旧版 Skill 不得覆盖这两类项目事实源；同名项目 Skill 没有明确适配关系时停止并消除冲突。
+- `.devin/skills/*` 可以是完整的 Devin 项目级 Skill，也可以是明确指向 `.agents/skills/*` 的发现适配器。完整 Skill 以自身目录为权威来源；发现适配器只负责路由，以其声明的 canonical Skill 为权威来源。平台内置 Skill、用户目录、缓存目录或项目外旧版 Skill 不得覆盖这两类项目事实源；同名项目 Skill 没有明确适配关系时停止并消除冲突。
 
 选定 Skill 后，读取其 `SKILL.md`（必要时含 `SPEC.md`），以 Skill 自身声明的触发条件、output_dir 和执行流程为准。Skill 契约加载是持续义务，不是一次性动作：每当执行进入该 Skill 管辖的动作域（如 git commit 进入 git-governance、代码开发进入 development-governance），模型对规则的记忆不可替代当前会话中实际加载的 SPEC 内容——这是 `GATE-SOURCE`「不以记忆替代权威来源」在 Skill 层面的延伸。多个产出型 Skill 同时匹配时，按任务主目标选择主产物目录。
 
@@ -260,21 +260,21 @@ Skill 调度采用"主治理 Skill + 行为型 Overlay Skill"模型：
 
 | skill_id                | 路径                                                                            | 定位                                       |
 | ----------------------- | ------------------------------------------------------------------------------- | ------------------------------------------ |
-| work-logs               | [skills/work-logs/SKILL.md](skills/work-logs/SKILL.md)                             | 工作日志与任务完成记录                     |
-| code-review             | [skills/code-review/SKILL.md](skills/code-review/SKILL.md)                         | 静态审查、E2E、API 测试与质量报告          |
-| pua                     | [skills/pua/SKILL.md](skills/pua/SKILL.md)                                         | 执行能量层与行为型 Overlay                 |
-| auggie-mcp              | [skills/auggie-mcp/SKILL.md](skills/auggie-mcp/SKILL.md)                           | 源码语义检索、影响面定位                   |
-| development-governance  | [skills/development-governance/SKILL.md](skills/development-governance/SKILL.md)   | 中风险及以上开发闭环                       |
-| deepwiki                | [skills/deepwiki/SKILL.md](skills/deepwiki/SKILL.md)                               | 项目文档生成治理                           |
-| codex-orchestration     | [skills/codex-orchestration/SKILL.md](skills/codex-orchestration/SKILL.md)         | Codex CLI 非交互执行，仅用户显式要求时使用 |
+| work-logs               | [.agents/skills/work-logs/SKILL.md](.agents/skills/work-logs/SKILL.md)                             | 工作日志与任务完成记录                     |
+| code-review             | [.agents/skills/code-review/SKILL.md](.agents/skills/code-review/SKILL.md)                         | 静态审查、E2E、API 测试与质量报告          |
+| pua                     | [.agents/skills/pua/SKILL.md](.agents/skills/pua/SKILL.md)                                         | 执行能量层与行为型 Overlay                 |
+| auggie-mcp              | [.agents/skills/auggie-mcp/SKILL.md](.agents/skills/auggie-mcp/SKILL.md)                           | 源码语义检索、影响面定位                   |
+| development-governance  | [.agents/skills/development-governance/SKILL.md](.agents/skills/development-governance/SKILL.md)   | 中风险及以上开发闭环                       |
+| deepwiki                | [.agents/skills/deepwiki/SKILL.md](.agents/skills/deepwiki/SKILL.md)                               | 项目文档生成治理                           |
+| codex-orchestration     | [.agents/skills/codex-orchestration/SKILL.md](.agents/skills/codex-orchestration/SKILL.md)         | Codex CLI 非交互执行，仅用户显式要求时使用 |
 | devin-subprocess-governance | [.devin/skills/devin-subprocess-governance/SKILL.md](.devin/skills/devin-subprocess-governance/SKILL.md) | Devin ACP 批量推理、`devin -p` 开发作业、缓存计量与 session 回收 |
-| git-governance          | [skills/git-governance/SKILL.md](skills/git-governance/SKILL.md)                   | Git 同步、提交、冲突和高风险历史操作       |
-| refactor-governance     | [skills/refactor-governance/SKILL.md](skills/refactor-governance/SKILL.md)         | 重构、迁移、兼容层和旧事实源清理           |
-| requirements-governance | [skills/requirements-governance/SKILL.md](skills/requirements-governance/SKILL.md) | 需求对齐、方案讨论和 PRD                   |
-| search-planning         | [skills/search-planning/SKILL.md](skills/search-planning/SKILL.md)                 | 多步调研规划                               |
-| systematic-debugging    | [skills/systematic-debugging/SKILL.md](skills/systematic-debugging/SKILL.md)       | 未知根因故障的 oracle、诊断、授权修复与验证 |
-| chrome-cdp              | [skills/chrome-cdp/SKILL.md](skills/chrome-cdp/SKILL.md)                           | Chrome 页面检查、截图、交互和浏览器自动化  |
-| engineering-writing-style | [skills/engineering-writing-style/SKILL.md](skills/engineering-writing-style/SKILL.md) | 供人阅读文字的直白表达约束（行为型 Overlay） |
+| git-governance          | [.agents/skills/git-governance/SKILL.md](.agents/skills/git-governance/SKILL.md)                   | Git 同步、提交、冲突和高风险历史操作       |
+| refactor-governance     | [.agents/skills/refactor-governance/SKILL.md](.agents/skills/refactor-governance/SKILL.md)         | 重构、迁移、兼容层和旧事实源清理           |
+| requirements-governance | [.agents/skills/requirements-governance/SKILL.md](.agents/skills/requirements-governance/SKILL.md) | 需求对齐、方案讨论和 PRD                   |
+| search-planning         | [.agents/skills/search-planning/SKILL.md](.agents/skills/search-planning/SKILL.md)                 | 多步调研规划                               |
+| systematic-debugging    | [.agents/skills/systematic-debugging/SKILL.md](.agents/skills/systematic-debugging/SKILL.md)       | 未知根因故障的 oracle、诊断、授权修复与验证 |
+| chrome-cdp              | [.agents/skills/chrome-cdp/SKILL.md](.agents/skills/chrome-cdp/SKILL.md)                           | Chrome 页面检查、截图、交互和浏览器自动化  |
+| engineering-writing-style | [.agents/skills/engineering-writing-style/SKILL.md](.agents/skills/engineering-writing-style/SKILL.md) | 供人阅读文字的直白表达约束（行为型 Overlay） |
 
 如果 `bug`、`问题` 等词同时匹配多个场景，先判断主目标：已有可信异常且预期行为已定义、根因未知时优先 `systematic-debugging`；根因已知的普通实现交给 `development-governance` 或按小风险普通流程处理；独立审查、测试或质量报告优先 `code-review`。
 
@@ -320,21 +320,21 @@ Skill 调度采用"主治理 Skill + 行为型 Overlay Skill"模型：
 
 ## 5. 单一事实源与过时信息治理（锚点 `GATE-SOURCE`）
 
-`AGENTS.md` 负责高层约束，`skills/*/SKILL.md` 负责场景触发与执行流程，`skills/*/SPEC.md` 负责字段、模板和门禁细则；不得把同一条细则在多个位置重复维护。
+`AGENTS.md` 负责高层约束，`.agents/skills/*/SKILL.md` 负责场景触发与执行流程，`.agents/skills/*/SPEC.md` 负责字段、模板和门禁细则；不得把同一条细则在多个位置重复维护。
 
 默认权威来源按领域判定：
 
 | 领域 | 默认权威来源 | 不可替代来源 |
 | ---- | ------------ | ------------ |
 | 项目级约束 | `AGENTS.md` | 聊天记忆、旧日志、未同步 README |
-| 场景流程 | 对应 `skills/*/SKILL.md` 与 `SPEC.md` | `AGENTS.md` 中的旧摘要、历史执行记录 |
+| 场景流程 | 对应 `.agents/skills/*/SKILL.md` 与 `SPEC.md` | `AGENTS.md` 中的旧摘要、历史执行记录 |
 | 预期业务行为与验收 | 用户最新明确确认、已同步该确认的当前 requirements 产物或适用业务契约 | 测试定义、实现现状、模型推断 |
 | 仓库实现事实 | 指定 revision/工作树下的真实源码、配置和测试 | 旧需求文档、旧工作日志、目标环境猜测 |
 | 目标运行事实 | 指定目标、部署/依赖版本和时间窗口下的运行、数据、日志、trace、指标或人工观测 | 不同 revision 的源码、其他环境输出、过期现场 |
 | 外部依赖或服务事实 | 实际可访问的一手/权威来源及其适用版本和日期 | 搜索摘要、旧 issue、未经核验的转述 |
 | Skill 管辖动作 | 该 Skill 的 `SPEC.md` 中对应规范节（如 git-governance §9 定义提交格式） | 模型记忆、旧会话加载、“我大概记得” |
 | 当前治理产物 | 对应 Skill 按 scope 和自身规则识别出的唯一当前 requirements/development/refactor/debug 产物 | 不能覆盖业务确认、仓库实现、目标运行、外部事实或用户动作授权 |
-| 进度索引 | `skills/auggie-mcp/` 暴露的外部任务索引能力、`docs/TODO.md` | 不能裁决接口、配置、架构和完成状态 |
+| 进度索引 | `.agents/skills/auggie-mcp/` 暴露的外部任务索引能力、`docs/TODO.md` | 不能裁决接口、配置、架构和完成状态 |
 | 历史背景 | `docs/work-logs/`、`docs/references/`、被替代的治理产物 | 不能覆盖当前一手证据、当前治理产物和最新确认 |
 
 | 约束                       | 为什么                                                                         |
@@ -360,7 +360,7 @@ Skill 调度采用"主治理 Skill + 行为型 Overlay Skill"模型：
 
 | 形态                   | 含义                           | 默认可入库范围                                                                                 |
 | ---------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `public-open-source` | 面向公众开放的开源项目         | 源码、公开测试、公共文档、AGENTS.md、`skills/`、`docs/_fragments/`、锁文件、CI/CD 公开配置 |
+| `public-open-source` | 面向公众开放的开源项目         | 源码、公开测试、公共文档、AGENTS.md、`.agents/skills/`、`docs/_fragments/`、锁文件、CI/CD 公开配置 |
 | `public-template`    | 像本仓库一样的公开治理骨架     | 治理文件、Skill 定义、目录空壳、可复用片段；不含具体业务实现                                   |
 | `private-internal`   | 公司内部仓库或不公开的远端仓库 | 在内部审计范围内可入库 `docs/` 治理产物、内部 fixtures、运维脚本，仍须排除密钥与客户原始数据 |
 
@@ -373,7 +373,7 @@ Skill 调度采用"主治理 Skill + 行为型 Overlay Skill"模型：
 | 永远不得提交               | `.env`、`.env.*`（保留 `.env.example`）、`*.pem`、`*.key`、`*.crt`、`*.p12`、`*.pfx`、`id_rsa*`、`credentials.*`、`*.token`、`*.secret`、`*.kdbx`、私有客户数据、内部截图/PDF/录屏、含真实账号或内网地址的固件 | `.gitignore` 强制忽略；不得通过 `!` 例外加白名单；误提交按"误提交应急"处理                         |
 | 默认不提交，需用户明确批准 | `docs/` 下的需求、开发、调试、重构、审查、工作日志、参考资料；根级 `scripts/` 下的私有脚本；内部架构图与未公开 ADR；本地测试夹具中的非合成数据                                                                                       | `.gitignore` 默认忽略；用户要求公开时，添加精确 `!` 例外并在提交信息中说明公开原因，不得整目录放开 |
 | 需脱敏后才能提交           | 公开教程截图、示例配置、示例数据、API 响应样例、错误日志样本                                                                                                                                                                             | 提交前必须移除真实密钥、Token、内网地址、客户标识、个人身份信息；脱敏证据写入对应工作日志              |
-| 默认可提交                 | 源码、公共 README、AGENTS.md、`skills/`、`docs/_fragments/`、锁文件、CI/CD 配置（不含密钥的部分）、公开 API 行为测试与文档化示例                                                                                                     | 仍需通过"AI 提交前公开性自检 4 问"                                                                     |
+| 默认可提交                 | 源码、公共 README、AGENTS.md、`.agents/skills/`、`docs/_fragments/`、锁文件、CI/CD 配置（不含密钥的部分）、公开 API 行为测试与文档化示例                                                                                                     | 仍需通过"AI 提交前公开性自检 4 问"                                                                     |
 
 ### 6.3 测试治理分级
 
@@ -398,7 +398,7 @@ Skill 调度采用"主治理 Skill + 行为型 Overlay Skill"模型：
 3. 文件内容是否包含真实密钥、Token、内网 URL、客户数据、个人身份信息？若是，是否已脱敏？
 4. 这是测试文件吗？若是，按「测试治理分级」判定是否符合当前仓库形态。
 
-任一项无法肯定回答时，必须暂停提交并向用户确认。具体执行清单维护在 `skills/git-governance/SPEC.md` §9.6「AI 生成提交前检查」。
+任一项无法肯定回答时，必须暂停提交并向用户确认。具体执行清单维护在 `.agents/skills/git-governance/SPEC.md` §9.6「AI 生成提交前检查」。
 
 ### 6.5 .gitignore 与历史跟踪治理
 
@@ -415,7 +415,7 @@ Skill 调度采用"主治理 Skill + 行为型 Overlay Skill"模型：
 
 1. 立即停止后续 `push`（如未推送），或立刻向用户上报（如已推送）。
 2. 旋转受影响的密钥、Token、凭证；不得只依赖删除提交。
-3. 使用 `git filter-repo` 或 BFG 清理历史，需用户明确授权；强推前必须按 `skills/git-governance/SPEC.md` §7 例外审批走授权。
+3. 使用 `git filter-repo` 或 BFG 清理历史，需用户明确授权；强推前必须按 `.agents/skills/git-governance/SPEC.md` §7 例外审批走授权。
 4. 在 `docs/work-logs/` 和对应治理 Skill 输出目录记录事件范围、轮转结果与后续防护改进，并更新 `.gitignore` 或 AGENTS.md 防止重复发生。
 
 ---
@@ -430,7 +430,7 @@ Skill 调度采用"主治理 Skill + 行为型 Overlay Skill"模型：
 | 禁止静默回退与降级隐瞒           | catch 后走 fallback 路径时必须记录日志或返回降级标识，不得让调用方在不知情的情况下拿到降级结果；静默降级是最难排查的生产 bug                                                                                                                        |
 | 解释说明遵循"为什么"而非"是什么" | "是什么"读代码就知道，"为什么"才是知识传承的核心                                                                                                                            |
 | 事实源分域：分析前读取待判领域的一手或权威来源 | 按 `GATE-SOURCE` 区分业务预期、仓库实现、目标运行和外部依赖；不得用源码覆盖目标环境、外部服务或用户业务契约 |
-| 代码语义检索优先                 | 不知道文件位置、调用链或影响面时，优先按 `skills/auggie-mcp/SKILL.md` 使用 Auggie MCP 做语义检索；检索结果必须读取真实文件确认                                            |
+| 代码语义检索优先                 | 不知道文件位置、调用链或影响面时，优先按 `.agents/skills/auggie-mcp/SKILL.md` 使用 Auggie MCP 做语义检索；检索结果必须读取真实文件确认                                            |
 | 验证入口优先                     | 按 §2 验证入口选择与改动匹配的最小充分验证；无实际验证证据不得宣称完成                                                                                                     |
 | 执行强度底线                     | 非平凡任务不得以最低 effort 响应；出现卡壳、失败、用户纠正、验证缺失、反复同思路微调、空口完成风险或被动等待时，必须叠加 `pua` 压力升级机制，切换方法论并提出新的证据路径 |
 | 汇报不确定点必须先经规则过滤     | 已被 AGENTS.md 或 Skill 规则裁决过的边界不是不确定点；只汇报规则确实未覆盖的真实未决项，并给出具体推荐路径而非抽象提问                                                      |
@@ -492,7 +492,7 @@ AI 助手不得把"工作量小、改动少、立即解决"作为默认优化目
 
 - 提交前必须执行与改动匹配的验证：类型检查、构建、测试、文档检查或等价的最小充分验证
 - 提交前必须通过 §6 的「AI 提交前公开性自检 4 问」；任一问无法肯定回答时暂停提交并向用户确认
-- 提交信息必须遵循 `skills/git-governance/SPEC.md` §9 标准提交信息规范
+- 提交信息必须遵循 `.agents/skills/git-governance/SPEC.md` §9 标准提交信息规范
 - 提交信息使用中文描述，且必须包含 body 写清背景、变更、影响与边界
 - 锁文件必须提交到版本控制
 
@@ -504,7 +504,7 @@ AI 助手不得把"工作量小、改动少、立即解决"作为默认优化目
 | 高风险 Git 操作必须先采集基线并具备恢复路径 | 保证 merge/rebase/冲突处理失败时可以回滚                              |
 | 双端开发必须串行同步                        | 避免 WSL、Remote SSH 等多端并发提交后互相拉取，产生持续分叉与冲突放大 |
 
-具体基线采集、merge/rebase 前置条件、提交信息模板和失败恢复流程，以 `skills/git-governance/SKILL.md` 与 `skills/git-governance/SPEC.md` 为唯一维护来源。
+具体基线采集、merge/rebase 前置条件、提交信息模板和失败恢复流程，以 `.agents/skills/git-governance/SKILL.md` 与 `.agents/skills/git-governance/SPEC.md` 为唯一维护来源。
 
 ### 8.3 SKILL/SPEC 版本号策略
 
@@ -544,7 +544,7 @@ AI 助手不得把"工作量小、改动少、立即解决"作为默认优化目
 2. 读取当前主目标对应的 SKILL，先复核 owner；不拥有时按其规则 handoff 或退出。
 3. 取得 owner 后读取该 Skill 的 SPEC，并按 scope、替代关系和当前证据识别唯一当前治理产物。调试任务将 `docs/debug/` 纳入候选，按 scope 与 `supersedes` 链恢复，不按文件日期或 mtime 选择“最新”。
 4. 按 §5 读取与当前声明有关的业务契约、仓库实现、目标运行或外部一手来源，并读取 §2.5 验证入口。
-5. 按 `skills/auggie-mcp/SKILL.md` 检查外部任务索引与 `docs/TODO.md`，只用于恢复进度和下一步候选任务。
+5. 按 `.agents/skills/auggie-mcp/SKILL.md` 检查外部任务索引与 `docs/TODO.md`，只用于恢复进度和下一步候选任务。
 6. 按需读取 `docs/work-logs/`，只用于了解历史过程和最近操作。
 7. 读取当前治理产物实际引用的 `docs/references/`，恢复仍有效的外部依据。
 8. 如果恢复过程中发现事实源冲突，回到相应领域的当前权威来源；已标记“已淘汰”的资料只能作为历史背景。
@@ -553,7 +553,7 @@ AI 助手不得把"工作量小、改动少、立即解决"作为默认优化目
 
 | 类型 | 工具/文件 | 用途 | 限制 |
 | ---- | --------- | ---- | ---- |
-| 任务索引 | `skills/auggie-mcp/` 外部任务索引能力 | 细粒度任务追踪 | 依赖服务可用性；不能裁决接口、配置、架构和完成状态 |
+| 任务索引 | `.agents/skills/auggie-mcp/` 外部任务索引能力 | 细粒度任务追踪 | 依赖服务可用性；不能裁决接口、配置、架构和完成状态 |
 | 任务索引 | `docs/TODO.md` | 粗粒度进度追踪 | 只能定位下一步；不能覆盖当前治理产物、当前一手证据或用户最新确认；本地文件，默认被 `.gitignore` 忽略，不随仓库分发 |
 | 当前治理产物 | `docs/requirements/`、`docs/development/`、`docs/refactor/`、`docs/debug/` | 当前 scope 的边界、结论、门禁和 handoff | 必须按 owning Skill 识别唯一当前源；不能覆盖业务确认、仓库实现、目标运行、外部事实或动作授权 |
 | 过程记录 | `docs/work-logs/` | 历史操作、决策过程和恢复线索 | 只能作为背景，不能单独裁决当前事实 |
