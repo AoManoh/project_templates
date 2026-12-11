@@ -6,7 +6,7 @@
   2. 正文非空且包含「背景：」「变更：」「影响与边界：」「验证：」四个标准段落（merge/revert 特殊提交可按规豁免）；
   3. 严禁携带 AI 生成署名或客户端宣传尾注（如 Co-authored-by: Claude/Devin/Codex/Gemini、Generated with ...）；
   4. 严禁出现空洞敷衍占位（如某段仅写“无 / 见 diff / 已完成 / 已测试”）；
-  5. 可选 `--public-repo` 模式：拦截引用默认未入库的仓外私有治理路径（如 docs/dispatch/、docs/work-logs/、docs/decisions/）或未解释的内部单号（如 D123/L45/K12）。
+  5. 全模式拦截私钥头、常见 API/Bearer 令牌、带账号密码的 URL 与令牌键值串；可选 `--public-repo` 模式额外拦截未入库的日期化私有 `docs/` 路径、本机个人目录绝对路径、RFC1918 内网 IP / 内部域名后缀，以及未解释的内部短编号（如 D123/L45/K12）。
 
 用法：
   python3 commit-msg-check.py --file <commit_msg_file> [--public-repo]
@@ -34,7 +34,35 @@ EMPTY_FILLER_RE = re.compile(r"^(无|略|见\s*diff|同上|已完成|已验证|�
 DATED_PRIVATE_DOC_RE = re.compile(
     r"\bdocs/(dispatch|work-logs|decisions|debug|code-review|codex|devin-subprocess|requirements|development|refactor|references)/\d{4}-\d{2}-\d{2}[^\s`)]*"
 )
-LOCAL_ABS_PATH_RE = re.compile(r"(?<![A-Za-z0-9_])(/home/[A-Za-z0-9_.-]+/|/Users/[A-Za-z0-9_.-]+/|/mnt/[a-z]/|[A-Za-z]:\\Users\\)")
+LOCAL_ABS_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(/home/[A-Za-z0-9_.-]+/|/Users/[A-Za-z0-9_.-]+/|/mnt/[a-z]/|[A-Za-z]:\\Users\\)"
+)
+SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("PEM 私钥标记", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")),
+    ("URL 内嵌认证信息", re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*://[^/\s:@`<>]+:[^/\s@`<>]+@")),
+    ("Bearer 凭据", re.compile(r"(?i)\bBearer\s+(?!<)[A-Za-z0-9._~+/=-]{8,}")),
+    (
+        "密钥/令牌前缀串",
+        re.compile(
+            r"\b(?:sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{16,}|glpat-[A-Za-z0-9_-]{12,}|"
+            r"AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|"
+            r"[A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|APIKEY|API_KEY)_[A-Za-z0-9_-]{4,})\b"
+        ),
+    ),
+    (
+        "疑似明文凭据赋值",
+        re.compile(
+            r"(?i)\b(?:api[_-]?key|secret|password|passwd|access[_-]?token|auth[_-]?token)\s*[:=]\s*"
+            r"['\"]?(?!(?:SET|EMPTY|REDACTED|TRUE|FALSE|NONE|NULL|<))[A-Za-z0-9._~+/=-]{8,}"
+        ),
+    ),
+)
+PRIVATE_IPV4_RE = re.compile(
+    r"(?<![0-9.])(?:10\.(?:\d{1,3}\.){2}\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|"
+    r"172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?![0-9.])"
+)
+INTERNAL_DOMAIN_RE = re.compile(r"\b[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9-]+)+\.(?:internal|local|lan|corp|intranet)\b", re.I)
+INTERNAL_SHORT_ID_RE = re.compile(r"(?<![A-Za-z0-9_./-])(?:[DK]\d{1,4}|[LA]\d{2,4})(?![A-Za-z0-9_.-])")
 
 
 def is_git_tracked(rel_path: str) -> bool:
@@ -85,6 +113,11 @@ def check_message(text: str, label: str, public_repo: bool = False) -> list[str]
         if not joined or EMPTY_FILLER_RE.match(joined):
             errors.append(f"[{label}] 段落「{sec}」内容为空或仅含无信息占位词: {joined!r}")
 
+    for desc, pat in SECRET_PATTERNS:
+        m_sec = pat.search(text)
+        if m_sec:
+            errors.append(f"[{label}] 提交信息疑似包含敏感凭据（{desc}）")
+
     if public_repo:
         for m in DATED_PRIVATE_DOC_RE.finditer(text):
             if not is_git_tracked(m.group(0)):
@@ -92,6 +125,15 @@ def check_message(text: str, label: str, public_repo: bool = False) -> list[str]
         m_abs = LOCAL_ABS_PATH_RE.search(text)
         if m_abs:
             errors.append(f"[{label}] 提交信息禁止携带本机个人目录绝对路径: {m_abs.group(0)}")
+        m_ip = PRIVATE_IPV4_RE.search(text)
+        if m_ip:
+            errors.append(f"[{label}] --public-repo 模式下禁止携带内网 IPv4 地址: {m_ip.group(0)}")
+        m_dom = INTERNAL_DOMAIN_RE.search(text)
+        if m_dom:
+            errors.append(f"[{label}] --public-repo 模式下禁止携带内部域名: {m_dom.group(0)}")
+        m_id = INTERNAL_SHORT_ID_RE.search(text)
+        if m_id:
+            errors.append(f"[{label}] --public-repo 模式下禁止携带脱离外部台账不可读的内部短编号: {m_id.group(0)}")
 
     return errors
 

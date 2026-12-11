@@ -1,6 +1,6 @@
 # Git 协作治理规范
 
-**版本**: 2.3.0
+**版本**: 2.3.1
 **适用范围**: Git 仓库边界、remote 与认证、分支/worktree 生命周期、分支同步、提交、提交信息、push、异常恢复和结果验证
 
 **加载契约**: `SKILL.md` 是触发与路由层；本文件是细则层。触发后先用内容搜索工具匹配 `^## `，定位章节起止，只读 `SKILL.md` 场景矩阵命中的行段；项目根、Git 根或事实来源不明确时才补读 §1–2。禁止从文件开头顺序翻页到目标章节，也不要默认把完整 SPEC 加入上下文。任务范围扩大时再补读，执行 Git 写操作后按需加载 §14 的对应退出门禁。本文件仍是细则唯一事实源，选择性加载不允许凭记忆补齐未读规则。运行时发现适配器只能包含同一 `name/description` 和 canonical Skill 路径，不得复制流程；提交前机械检查 adapter 与 canonical description 一致。
@@ -521,11 +521,11 @@ fix(cache): 过期条目不再命中读取请求
 - 标题符合项目允许的 Conventional Commits 结构；
 - body 非空且含 `背景：`、`变更：`、`影响与边界：`、`验证：`；
 - trailer 位于末尾且格式可解析；
-- 没有 token、密码、私钥标记、内网 URL、客户/人员信息等可疑敏感串；
+- 没有私钥标记、API 令牌/Bearer 凭据、URL 内嵌账号口令等机器可匹配的敏感串（全模式拦截）；在 `--public-repo` 公开仓模式下，同时拦截 RFC1918 内网 IPv4、内部域名后缀（`.internal`/`.local`/`.lan`/`.corp`/`.intranet`）、本机个人绝对路径、未入库的日期化 `docs/` 私有产物路径及未解释的内部短编号（如 `D123`、`K12`、`L45`）；
 - message 引用的 repo-relative 路径在目标 tree 中可追踪，或已明确为可从指定 parent/source commit 定位的旧路径；
 - 没有空段或只写“见 diff、已完成、已验证、无”。
 
-仓库内置零依赖校验脚本 `.agents/skills/git-governance/scripts/commit-msg-check.py`（支持 `--file` 草稿检查、`<rev_range>` 历史批量检查与 `--public-repo` 公开产品仓四禁检查），建议在 `git commit -F` 前或验收多提交分支时固定运行，确保退出码为 0 且零 AI 署名尾注。
+仓库内置零依赖校验脚本 `.agents/skills/git-governance/scripts/commit-msg-check.py`（支持 `--file` 草稿检查、`<rev_range>` 历史批量检查与 `--public-repo` 公开产品仓四禁检查），建议在 `git commit -F` 前或验收多提交分支时固定运行，确保退出码为 0 且零 AI 署名尾注。自然语言书写的客户名、真实人名等无法仅靠正则穷举的隐私项，仍须结合 §9.6 公开性四问与 §9.9.2 人工复核。
 
 检测命中后人工确认；合法 API 名和安全文档不能因关键词被直接删除。
 

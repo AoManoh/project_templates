@@ -9,7 +9,7 @@ description: >-
 # Codex 执行编排 Skill
 
 **skill_id**: `codex-orchestration`
-**版本**: 1.1.0
+**版本**: 1.1.1
 **output_dir**: `docs/codex/`
 
 ---

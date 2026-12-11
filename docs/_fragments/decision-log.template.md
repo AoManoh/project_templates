@@ -9,7 +9,7 @@
 
 | 编号 | 日期 | 决定内容与适用边界 | 用户原话或拍板依据 | 当前状态 |
 |---|---|---|---|---|
-| `D1` | `YYYY-MM-DD` | 项目初始化：确定仓库公开性形态为 `{{public-open-source / public-template / private-internal}}`，核心验收入口见 `@AGENTS.md` §2 | 项目启动对齐记录 `@docs/requirements/YYYY-MM-DD-project-kickoff.md` | 生效 |
+| `D1` | `YYYY-MM-DD` | 项目初始化：确定仓库公开性形态为 `{{public-open-source / public-template / private-internal}}`，核心验收入口见 `@AGENTS.md` §2 | 项目启动对齐记录 `docs/requirements/YYYY-MM-DD-project-kickoff.md` | 生效 |
 
 ---
 

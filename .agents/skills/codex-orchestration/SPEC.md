@@ -1,6 +1,6 @@
 # Codex 执行编排规范
 
-**版本**: 1.1.0
+**版本**: 1.1.1
 **适用范围**: 用户显式要求跨项目复用 Codex CLI 非交互批处理（`codex exec`）调用流程的场景
 
 ---
@@ -117,3 +117,4 @@ codex exec resume <session_id> - < <prompt_file>
 |------|------|----------|
 | 1.0.0 | 2026-04-20 | 初始版本，定义 `codex exec` 非交互落盘输入、心跳、重试与失败分类归档契约 |
 | 1.1.0 | 2026-12-11 | 补齐 explicit-only YAML frontmatter；划清与 `multi-agent-orchestration`（Herdr 可视子会话）的职责边界；新增显式模型锁定（禁静默降级）、禁递归派生子代理及写任务独立 worktree 约束 |
+| 1.1.1 | 2026-12-11 | 修复 `run_codex_exec.sh` 代理参数与环境变量输出脱敏：终端日志与失败报告仅输出 `SET/EMPTY` 状态，不再写入原始代理 URL 或 `NO_PROXY` 内网域名（遵循 `GATE-SECRET`） |

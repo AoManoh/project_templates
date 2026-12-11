@@ -9,7 +9,7 @@ description: >-
 # 受控发版、上线部署与稳定运维治理 Skill
 
 **skill_id**: `release-and-ops-governance`
-**版本**: 1.0.0
+**版本**: 1.0.1
 **output_dir**: `docs/ops/`
 **SPEC**: [SPEC.md](./SPEC.md)
 
@@ -21,7 +21,7 @@ description: >-
 - **行为门禁（本 Skill）**：定义跨项目通用的预检、暂存隔离、快照原子替换、影子重建、三层证据分报与清理准则；
 - **项目操作手册（`@docs/ops/ops-manual.md`）**：首次上线前从 `@docs/_fragments/ops-manual.template.md` 实例化，唯一维护本项目的访问拓扑、跨团队移交边界、受控变量名表、首次上线清单、切换/门禁/回退命令与常见故障排障卡；
 - **版本追踪台账（`@docs/ops/release-tracker.md`）**：从 `@docs/_fragments/release-tracker.template.md` 实例化，第 1 节原地刷新各环境当前运行版本总览，第 2 节倒序追加历次变更摘要；
-- **按日操作流水（`@docs/work-logs/YYYY-MM-DD.md`）**：按 `@.agents/skills/work-logs/SPEC.md` §4.3 记录当次部署/运维的具体时间、命令与退出码。
+- **按日操作流水（`docs/work-logs/YYYY-MM-DD.md`）**：按 `@.agents/skills/work-logs/SPEC.md` §4.3 记录当次部署/运维的具体时间、命令与退出码。
 
 ## 2. 六条不可破运行态硬门禁
 

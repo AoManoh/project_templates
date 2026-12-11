@@ -144,11 +144,19 @@ if [[ -n "$proxy_url" ]]; then
   fi
 fi
 
+var_state() {
+  if [[ -n "${1:-}" ]]; then
+    printf 'SET'
+  else
+    printf 'EMPTY'
+  fi
+}
+
 effective_proxy_http="${HTTP_PROXY:-${http_proxy:-}}"
 effective_proxy_https="${HTTPS_PROXY:-${https_proxy:-}}"
 effective_proxy_no="${NO_PROXY:-${no_proxy:-}}"
 if [[ -n "$effective_proxy_http" || -n "$effective_proxy_https" ]]; then
-  echo "[codex-orchestration] proxy 已启用: http=${effective_proxy_http:-<empty>} https=${effective_proxy_https:-<empty>} no_proxy=${effective_proxy_no:-<empty>}"
+  echo "[codex-orchestration] proxy 已启用: http=$(var_state "$effective_proxy_http") https=$(var_state "$effective_proxy_https") no_proxy=$(var_state "$effective_proxy_no")"
 else
   echo "[codex-orchestration] proxy 未显式设置（沿用当前环境）"
 fi
@@ -289,14 +297,14 @@ proxy_no="${NO_PROXY:-${no_proxy:-}}"
   echo "- timeout_secs：$timeout_secs"
   echo "- retries：$retries"
   echo "- heartbeat_secs：$heartbeat_secs"
-  echo "- proxy_url_arg：${proxy_url:-<empty>}"
-  echo "- proxy_port_arg：${proxy_port:-<empty>}"
-  echo "- proxy_no_arg：${proxy_no_override:-<empty>}"
+  echo "- proxy_url_arg：$(var_state "$proxy_url")"
+  echo "- proxy_port_arg：$(var_state "$proxy_port")"
+  echo "- proxy_no_arg：$(var_state "$proxy_no_override")"
   echo "- sandbox：$sandbox_mode"
-  echo "- proxy_http：${proxy_http:-<empty>}"
-  echo "- proxy_https：${proxy_https:-<empty>}"
-  echo "- proxy_all：${proxy_all:-<empty>}"
-  echo "- proxy_no：${proxy_no:-<empty>}"
+  echo "- proxy_http：$(var_state "$proxy_http")"
+  echo "- proxy_https：$(var_state "$proxy_https")"
+  echo "- proxy_all：$(var_state "$proxy_all")"
+  echo "- proxy_no：$(var_state "$proxy_no")"
   if [[ -n "$model" ]]; then
     echo "- model：$model"
   else

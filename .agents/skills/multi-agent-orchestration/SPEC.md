@@ -1,6 +1,6 @@
 # 多会话编排与派活面板治理规范
 
-**版本**: 1.0.0
+**版本**: 1.0.1
 **适用范围**: 基于 Herdr 可视会话窗格、落盘任务书与派活面板脚本的多 Agent 协同调研、并行开发、独立审查、缓存水位控制与资源回收
 
 ---
@@ -42,13 +42,14 @@ herdr pane run "<board_pane_id>" "env PROJECT_ROOT='$PROJECT_ROOT' BOARD_STATE='
 ### 1.3 启动可视子会话并显式锁定模型
 
 1. 检查宿主机可用内存：`free -h`（`available >= 2 GiB` 才允许新开会话；总并发工作会话数通常控制在 1–4 个以内，且同一时刻最多 1 个会话执行重型全量编译测试或访问受限外部测试站点）。
-2. 在空闲 shell 窗格显式传入 `--model` 启动 Agent（标签名仅用小写字母、数字、`-`、`_`）：
+2. 在空闲 shell 窗格显式传入 `--model` 启动 Agent（标签名仅用小写字母、数字、`-`、`_`；**默认保留客户端内置权限确认与最小沙箱**）：
    ```bash
-   # 示例 1：启动 Antigravity CLI 子会话
-   herdr agent start worker-a --kind agy --pane "<pane_id>" -- --model "<指定模型名>" --dangerously-skip-permissions
-   # 示例 2：启动 Codex CLI 异构独立审查子会话
-   herdr agent start review-a --kind codex --pane "<pane_id>" -- -m "<指定模型名>" --dangerously-bypass-approvals-and-sandbox
+   # 示例 1：启动 Antigravity CLI 子会话（默认保留客户端权限确认门禁）
+   herdr agent start worker-a --kind agy --pane "<pane_id>" -- --model "<指定模型名>"
+   # 示例 2：启动 Codex CLI 异构独立审查子会话（默认只读沙箱）
+   herdr agent start review-a --kind codex --pane "<pane_id>" -- -m "<指定模型名>" -s read-only
    ```
+   *权限与沙箱边界*：常规启动严禁默认附带跳过权限确认或关闭沙箱的危险参数。仅当用户针对受控环境明确批准免确认执行，且写任务已限定在独立 Git worktree 或隔离容器内并写明退出条件时，才允许按用户批准的范围显式放宽沙箱（如 `-s workspace-write`）。
 3. 启动返回后，用 `herdr agent read <pane_id> --source recent --lines 6` 核对底部状态栏显示的模型名称与预期一致，再登记面板并发送首条指令：
    ```bash
    python3 "$BOARD_SCRIPT" add TASK-01 AI1 worker-a "docs/dispatch/2026-12-11-batch1.md#回执 1"

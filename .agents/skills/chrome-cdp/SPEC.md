@@ -1,6 +1,6 @@
 # Chrome CDP Skill 规范
 
-**版本**: 1.1.0
+**版本**: 1.1.1
 **适用范围**: 本地 Chrome remote debugging 的连接模式、授权边界、实例绑定、失败恢复与稳定复用
 
 ---
@@ -144,9 +144,8 @@
 
 ### 4.4.1 `CDP_ENDPOINT_TIMEOUT_MS`
 
-- 控制 `/json/version` 与 direct WebSocket 探针超时
-- 默认值必须允许本地 Chrome 有短暂响应延迟
-- shared-session 模式若出现 Chrome 授权 UI 或慢响应，可临时调高
+- 控制 `/json/version` HTTP 探测与 direct WebSocket 建立底层连接（`onopen` 前）的超时
+- 默认值必须允许本地 Chrome 有短暂建连延迟；一旦 direct WebSocket 已完成 `onopen` 并发出首条 `Browser.getVersion` 握手请求，等待用户点击授权的超时自动切换为 `CDP_ATTACH_APPROVAL_TIMEOUT_MS`（默认 `75000` ms）
 - 超时只能说明当前探针未完成，不能说明浏览器窗口不存在
 
 ### 4.4.2 `CDP_ENDPOINT_RETRIES`
@@ -284,3 +283,4 @@ CDP 的选择必须分层，不能把 browser endpoint、window 和 tab 混成�
 |------|------|----------|
 | 1.0.0 | 2026-09-10 | 初始版本，定义 `shared-session` 与 `isolated-instance` 双模式、端点核验、target daemon 复用与握手节流规范 |
 | 1.1.0 | 2026-12-11 | 改为客户端中立表述；修复首次 browser-level 握手首条命令仅等 15s 的问题，统一将 `CDP_ATTACH_APPROVAL_TIMEOUT_MS` 默认值升至 75000ms 并覆盖未确认握手的首条命令；新增登录态写操作前置账号归属核验与验证码/支付/实名人工专属红线 |
+| 1.1.1 | 2026-12-11 | 将 `doctor` 单候选 direct WebSocket 探针在 `onopen` 发出 `Browser.getVersion` 后的授权等待同样接入 `CDP_ATTACH_APPROVAL_TIMEOUT_MS`（75000ms），且进入授权冷却后不再盲目重发第 2 次重试；对 `status`/`doctor` 与状态记录中的 WebSocket URL 统一脱敏，剥离 userinfo 与查询参数 |

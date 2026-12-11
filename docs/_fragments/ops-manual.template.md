@@ -112,7 +112,7 @@ done
 2. **现拍成套一致性快照**：在 `/opt/{{project_slug}}/backups/<YYYYMMDD-HHMMSS>/`（权限 `0700`）当场现拍成套快照（禁止拿早于近期变更的旧 `.bak` 充数）——包含旧版制品标识/二进制、当前 `site.env` 与 `server.env`（`0600`）、关联 `systemd` unit/timer 文件、停服静止态持久化数据（SQLite 必含 `-wal`、`-shm` 并跑 `PRAGMA quick_check`），生成并校验 `SHA256SUMS`。
 3. **校验与同目录原子替换**：新文件上传后先核对 `SHA256` 与语法检查（`bash -n`、`py_compile`、`--dry-run`）；脚本与配置先写**同目录临时文件**、对齐原属主和权限后用 `mv` 原子覆盖，严禁直接重定向截断在役文件；容器与配对组件成对切换并读取控制接口真实返回码确认生效。
 4. **门禁核验与三类证据分报**：依次记录 ① 代码与离线测试结果；② 目标机 `scripts/release-gate.sh` 逐项通过计数与退出码；③ 测试环境真实测试账号业务验证（生产环境为公网只读探活与授权只读核验）。
-5. **收尾清理与台账同步**：测试账号登出并复查未登录返回 `401`；按授权清理本轮临时数据快照（`artifacts/` 至少保留当前版与上一已验收版本两套制品包）；同步更新 `@docs/ops/release-tracker.md` 与当日 `@docs/work-logs/YYYY-MM-DD.md`（多机维护项目可选单向同步只读副本至目标主机 `/opt/{{project_slug}}/docs/`）。
+5. **收尾清理与台账同步**：测试账号登出并复查未登录返回 `401`；按授权清理本轮临时数据快照（`artifacts/` 至少保留当前版与上一已验收版本两套制品包）；同步更新 `@docs/ops/release-tracker.md` 与当日 `docs/work-logs/YYYY-MM-DD.md`（多机维护项目可选单向同步只读副本至目标主机 `/opt/{{project_slug}}/docs/`）。
 
 ---
 

@@ -105,6 +105,28 @@ function browserApprovalLabel(wsUrl) {
   }
 }
 
+function redactWsUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    const hasAuth = Boolean(parsed.username || parsed.password);
+    const authPrefix = hasAuth ? '<redacted>@' : '';
+    const isLocal = LOCALHOST_HOSTS.has(parsed.hostname);
+    const safePath = isLocal ? parsed.pathname : '/<redacted-path>';
+    const querySuffix = parsed.search ? '?<redacted>' : '';
+    return `${parsed.protocol}//${authPrefix}${parsed.host}${safePath}${querySuffix}`;
+  } catch {
+    return '<redacted-invalid-url>';
+  }
+}
+
+function formatWsEnvState(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '(unset)';
+  return `SET (${redactWsUrl(raw)})`;
+}
+
 function getWslWindowsPortCandidates() {
   if (!IS_WSL) return [];
   const windowsUsersRoot = '/mnt/c/Users';
@@ -180,6 +202,7 @@ function probeWebSocketEndpoint(wsUrl, source) {
   return new Promise((resolve, reject) => {
     const approvalScope = browserApprovalScope(wsUrl);
     const approvalLabel = browserApprovalLabel(wsUrl);
+    const safeWsUrl = redactWsUrl(wsUrl);
     const pending = readApprovalPending(approvalScope);
     if (pending) {
       reject(new Error(approvalPendingMessage(approvalScope, pending)));
@@ -189,24 +212,15 @@ function probeWebSocketEndpoint(wsUrl, source) {
       kind: 'browser',
       label: approvalLabel,
       source,
-      wsUrl,
+      wsUrl: safeWsUrl,
       ttlMs: BROWSER_PROBE_PENDING_TTL,
     });
     let settled = false;
+    let opened = false;
     let ws;
-    const timer = setTimeout(() => {
-      const timedOut = writeApprovalPending(approvalScope, 'timed-out-waiting-for-browser-approval', {
-        kind: 'browser',
-        label: approvalLabel,
-        source,
-        wsUrl,
-        ttlMs: APPROVAL_COOLDOWN,
-      });
-      finish(false, new Error(approvalTimeoutMessage(
-        approvalScope,
-        timedOut,
-        `${source}: WebSocket probe timed out after ${ENDPOINT_TIMEOUT}ms.`
-      )));
+    let timer = setTimeout(() => {
+      clearApprovalPending(approvalScope);
+      finish(false, new Error(`${source}: WebSocket connect timed out after ${ENDPOINT_TIMEOUT}ms.`));
     }, ENDPOINT_TIMEOUT);
 
     function finish(ok, value) {
@@ -230,19 +244,48 @@ function probeWebSocketEndpoint(wsUrl, source) {
     }
 
     ws.onopen = () => {
+      opened = true;
+      clearTimeout(timer);
+      writeApprovalPending(approvalScope, 'browser-websocket-probe-awaiting-approval', {
+        kind: 'browser',
+        label: approvalLabel,
+        source,
+        wsUrl: safeWsUrl,
+        ttlMs: ATTACH_APPROVAL_TIMEOUT + PENDING_GRACE_MS,
+      });
+      timer = setTimeout(() => {
+        const timedOut = writeApprovalPending(approvalScope, 'timed-out-waiting-for-browser-approval', {
+          kind: 'browser',
+          label: approvalLabel,
+          source,
+          wsUrl: safeWsUrl,
+          ttlMs: APPROVAL_COOLDOWN,
+        });
+        finish(false, new Error(approvalTimeoutMessage(
+          approvalScope,
+          timedOut,
+          `${source}: WebSocket probe timed out after ${ATTACH_APPROVAL_TIMEOUT}ms waiting for CDP response.`
+        )));
+      }, ATTACH_APPROVAL_TIMEOUT);
       try {
         ws.send(JSON.stringify({ id: 1, method: 'Browser.getVersion' }));
       } catch (error) {
+        clearApprovalPending(approvalScope);
         finish(false, new Error(`${source}: WebSocket send failed: ${error.message}`));
       }
     };
     ws.onerror = (event) => {
       if (settled) return;
+      if (!opened) {
+        clearApprovalPending(approvalScope);
+        finish(false, new Error(`${source}: WebSocket connect error: ${event.message || event.type || 'unknown error'}.`));
+        return;
+      }
       const failed = writeApprovalPending(approvalScope, 'browser-websocket-error', {
         kind: 'browser',
         label: approvalLabel,
         source,
-        wsUrl,
+        wsUrl: safeWsUrl,
         ttlMs: APPROVAL_COOLDOWN,
       });
       finish(false, new Error(approvalTimeoutMessage(
@@ -253,11 +296,16 @@ function probeWebSocketEndpoint(wsUrl, source) {
     };
     ws.onclose = () => {
       if (settled) return;
+      if (!opened) {
+        clearApprovalPending(approvalScope);
+        finish(false, new Error(`${source}: WebSocket closed before open.`));
+        return;
+      }
       const failed = writeApprovalPending(approvalScope, 'browser-websocket-closed-before-response', {
         kind: 'browser',
         label: approvalLabel,
         source,
-        wsUrl,
+        wsUrl: safeWsUrl,
         ttlMs: APPROVAL_COOLDOWN,
       });
       finish(false, new Error(approvalTimeoutMessage(
@@ -288,18 +336,22 @@ function probeWebSocketEndpoint(wsUrl, source) {
 async function validateWebSocketEndpoint(wsUrl, { host = '', port = '', source, portFile = '', httpDiscoveryError = null }) {
   let version = {};
   let lastError;
+  let attemptsRun = 0;
+  const approvalScope = browserApprovalScope(wsUrl);
   for (let attempt = 1; attempt <= ENDPOINT_RETRIES; attempt++) {
+    attemptsRun = attempt;
     try {
       version = await probeWebSocketEndpoint(wsUrl, `${source} WebSocket attempt ${attempt}/${ENDPOINT_RETRIES}`);
       lastError = null;
       break;
     } catch (error) {
       lastError = error;
+      if (readApprovalPending(approvalScope)) break;
       if (attempt < ENDPOINT_RETRIES) await sleep(300);
     }
   }
   if (lastError) {
-    throw new Error(`${source}: direct WebSocket probe failed after ${ENDPOINT_RETRIES} attempt(s): ${lastError.message}`);
+    throw new Error(`${source}: direct WebSocket probe failed after ${attemptsRun} attempt(s): ${lastError.message}`);
   }
   return {
     wsUrl,
@@ -365,10 +417,10 @@ function endpointFromDirectWsUrl(wsUrl, source = 'CDP_WS_URL') {
   try {
     parsed = new URL(wsUrl);
   } catch {
-    throw new Error(`Invalid ${source}: ${wsUrl}`);
+    throw new Error(`Invalid ${source}: ${redactWsUrl(wsUrl)}`);
   }
   if (parsed.protocol !== 'ws:' && parsed.protocol !== 'wss:') {
-    throw new Error(`${source} must start with ws:// or wss://, got: ${wsUrl}`);
+    throw new Error(`${source} must start with ws:// or wss://`);
   }
   if (parsed.hostname) maybeBypassProxyForLocalChrome(parsed.hostname);
   return {
@@ -806,7 +858,7 @@ function formatEndpoint(endpoint) {
     endpoint.protocolVersion ? `protocol=${endpoint.protocolVersion}` : '',
     endpoint.portFile ? `portFile=${endpoint.portFile}` : '',
   ].filter(Boolean);
-  return `- ${endpoint.wsUrl}\n  ${details.join(' | ')}`;
+  return `- ${redactWsUrl(endpoint.wsUrl)}\n  ${details.join(' | ')}`;
 }
 
 function formatInvalidEndpoint(item) {
@@ -900,7 +952,7 @@ async function doctorReport() {
     `Runtime dir: ${RUNTIME_DIR}`,
     `Instance: ${INSTANCE_NAME || '(default)'}`,
     `CDP_PORT_FILE: ${process.env.CDP_PORT_FILE || '(unset)'}`,
-    `CDP_WS_URL: ${process.env.CDP_WS_URL || process.env.CDP_BROWSER_WS_URL || '(unset)'}`,
+    `CDP_WS_URL: ${formatWsEnvState(process.env.CDP_WS_URL || process.env.CDP_BROWSER_WS_URL)}`,
     `CDP_PORT: ${process.env.CDP_PORT || '(unset)'}`,
     `CDP_HOST: ${process.env.CDP_HOST || '127.0.0.1'}`,
     '',
@@ -1174,7 +1226,7 @@ function statusReport() {
     `Instance: ${INSTANCE_NAME || '(default)'}`,
     `Pages cache: ${existsSync(PAGES_CACHE) ? PAGES_CACHE : '(none)'}`,
     `CDP_PORT_FILE: ${process.env.CDP_PORT_FILE || '(unset)'}`,
-    `CDP_WS_URL: ${process.env.CDP_WS_URL || process.env.CDP_BROWSER_WS_URL || '(unset)'}`,
+    `CDP_WS_URL: ${formatWsEnvState(process.env.CDP_WS_URL || process.env.CDP_BROWSER_WS_URL)}`,
     `CDP_PORT: ${process.env.CDP_PORT || '(unset)'}`,
     '',
   ];
@@ -1182,8 +1234,10 @@ function statusReport() {
   try {
     const { meta, pages } = readPagesCache();
     if (pages.length) {
+      const rawBinding = meta?.selectedWsUrl || meta?.wsUrl || '';
+      const safeBinding = rawBinding ? redactWsUrl(rawBinding) : (meta?.portFile || meta?.port || '(legacy/unbound)');
       lines.push(`Cached targets: ${pages.length}`);
-      lines.push(`Cache binding: ${meta?.selectedWsUrl || meta?.wsUrl || meta?.portFile || meta?.port || '(legacy/unbound)'}`);
+      lines.push(`Cache binding: ${safeBinding}`);
     } else {
       lines.push('Cached targets: 0');
     }
@@ -1240,10 +1294,11 @@ class CDP {
     if (existingPending) throw new Error(approvalPendingMessage(approvalScope, existingPending));
     this.#approvalScope = approvalScope;
     this.#handshakeConfirmed = false;
+    const safeWsUrl = redactWsUrl(wsUrl);
     writeApprovalPending(approvalScope, 'browser-websocket-connect-sent', {
       kind: 'browser',
       label: approvalLabel,
-      wsUrl,
+      wsUrl: safeWsUrl,
       ttlMs: BROWSER_CONNECT_PENDING_TTL,
     });
     return new Promise((res, rej) => {
@@ -1252,7 +1307,7 @@ class CDP {
         const timedOut = writeApprovalPending(approvalScope, 'timed-out-waiting-for-browser-approval', {
           kind: 'browser',
           label: approvalLabel,
-          wsUrl,
+          wsUrl: safeWsUrl,
           ttlMs: APPROVAL_COOLDOWN,
         });
         rej(new Error(approvalTimeoutMessage(approvalScope, timedOut, reason)));

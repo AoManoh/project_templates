@@ -83,14 +83,19 @@ def bottom(pane: str, lines: int = 15) -> str:
     return out if code == 0 else ""
 
 
-def agents() -> dict[str, tuple[str, str, str]] | None:
+def agents(allow: set[str] | None = None) -> dict[str, tuple[str, str, str]] | None:
+    allow_set = allow or set()
     code, out = herdr("agent", "list")
     if code != 0:
         return None
     found: dict[str, tuple[str, str, str]] = {}
     for a in json.loads(out).get("result", {}).get("agents", []):
-        cwd = os.path.abspath(a.get("cwd") or "")
-        if not (cwd == ROOT or cwd.startswith(ROOT + os.sep)):
+        raw_cwd = (a.get("cwd") or "").strip()
+        cwd = os.path.abspath(raw_cwd) if raw_cwd else ""
+        in_root = bool(cwd) and (cwd == ROOT or cwd.startswith(ROOT + os.sep))
+        sess_val = (a.get("agent_session") or {}).get("value") or ""
+        tag_name = a.get("name") or ""
+        if not (in_root or (sess_val and sess_val in allow_set) or (tag_name and tag_name in allow_set)):
             continue
         pane = a["pane_id"]
         status = a.get("agent_status") or "unknown"
@@ -98,8 +103,6 @@ def agents() -> dict[str, tuple[str, str, str]] | None:
         if kind == "agy" and status not in ("working", "blocked") and " · 运行中" in bottom(pane, 4):
             status = "working"
         info = (pane, status, kind)
-        sess_val = (a.get("agent_session") or {}).get("value")
-        tag_name = a.get("name")
         if sess_val:
             found[sess_val] = info
         if tag_name:
@@ -135,7 +138,7 @@ def receipts(brief: str) -> tuple[int, str, str]:
     for line in text.splitlines():
         if line.lstrip().startswith("```"):
             fence = not fence
-        if not fence and (line.startswith("## ") or (part and re.match(r"#{1,6} ", line))):
+        if not fence and (line.startswith("## ") or (part and re.match(r"^#{1,6}\s*", line))):
             keep = "回执" in line and part in line
         done = RECEIPT_RE.match(line)
         if done and (keep or not part):
@@ -361,9 +364,13 @@ def render(d: dict, me: tuple[str, str] | None) -> None:
     sys.stdout.flush()
 
 
+def allowed_keys(d: dict, extra: str = "") -> set[str]:
+    return ({ME, extra, *(t["session"] for t in d.get("tasks", {}).values())} - {""})
+
+
 def tick() -> None:
-    found = agents()
     with State() as d:
+        found = agents(allowed_keys(d))
         me = tick_me(d, found)
         for tid, t in list(d["tasks"].items()):
             tick_task(d, tid, t, found)
@@ -413,7 +420,7 @@ def main() -> None:
     with State() as d:
         if cmd == "add" and len(args) in (5, 6):
             tid, role, session, brief = args[1:5]
-            found = agents() or {}
+            found = agents(allowed_keys(d, session)) or {}
             hs = found.get(session, ("-", "unknown", "unknown"))[1]
             kind = found.get(session, ("-", "unknown", "unknown"))[2]
             n, last, sig = receipts(brief)
@@ -434,7 +441,7 @@ def main() -> None:
             log(d, f"登记任务 {tid}：{role} {session}（{kind}）{brief}")
         elif cmd == "send" and len(args) == 3:
             t = d["tasks"][args[1]]
-            pane = (agents() or {}).get(t["session"], (None, "", ""))[0]
+            pane = (agents(allowed_keys(d)) or {}).get(t["session"], (None, "", ""))[0]
             if pane is None or herdr("agent", "prompt", pane, args[2])[0] != 0:
                 sys.exit(f"发送失败：Herdr 中未找到 {t['session']} 或 agent prompt 返回非零")
             t["sent"] = t.get("sent", 0) + 1
