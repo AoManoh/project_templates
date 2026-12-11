@@ -199,12 +199,13 @@ def event(d: dict, tid: str, text: str) -> None:
 def handle_transient_error(
     d: dict,
     tid: str,
+    session: str,
     role: str,
     st: dict,
     pane: str,
     hs: str,
     b: str,
-    actions: list[tuple[str, ...]],
+    actions: list[tuple[str, tuple[str, ...], dict]],
 ) -> bool:
     now = time.time()
     if hs in ("working", "blocked"):
@@ -227,15 +228,10 @@ def handle_transient_error(
     tries = st.get("tries", 0)
     if now - max(st["seen_at"], st.get("sent_at", 0)) < NET_ERR_WAIT or input_has_text(b):
         return True
-    if now - d.get("net_last_continue", 0) < NET_GAP:
+    if now - d.get("net_last_continue", 0) < NET_GAP or any(a[0] == "net_continue" for a in actions):
         return True
     msg = f"【总控 → {role}】continue。刚才连接服务器的网络瞬时中断，请从刚才未完成的节点继续执行（已完成部分勿重做），做完按任务书写回执。"
-    actions.append(("agent", "prompt", pane, msg))
-    st["tries"], st["sent_at"] = tries + 1, now
-    d["net_last_continue"] = now
-    log(d, f"{tid} 已自动发送断网恢复 continue（第 {tries + 1} 次）")
-    if tries + 1 == 3:
-        event(d, tid, "瞬时断网已连发 3 次 continue 仍未恢复，请核查网络状态")
+    actions.append(("net_continue", ("agent", "prompt", pane, msg), {"tid": tid, "session": session}))
     return True
 
 
@@ -245,7 +241,7 @@ def tick_task(
     t: dict,
     found: dict[str, tuple[str, str, str]] | None,
     tails: dict[str, str],
-    actions: list[tuple[str, ...]],
+    actions: list[tuple[str, tuple[str, ...], dict]],
 ) -> None:
     if found is None:
         return
@@ -258,8 +254,7 @@ def tick_task(
     t["kind"] = kind
     b = tails.get(pane, "")
     if kind == "agy" and "Help us improve" in b and "[0] Skip" in b:
-        actions.append(("pane", "send-keys", pane, "0"))
-        log(d, f"{tid} 自动跳过 CLI 问卷弹窗")
+        actions.append(("skip_survey", ("pane", "send-keys", pane, "0"), {"tid": tid}))
         return
     waiting = real not in ("working", "blocked") and kind == "agy" and bool(AGY_TASK_RE.search(b) or AGY_BG_RE.search(b))
     hs = "working" if waiting else real
@@ -276,7 +271,7 @@ def tick_task(
         t["receipt_at"], t["receipt_in_run"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), True
         event(d, tid, "任务书回执小节有新内容但未见「- 完成时间：」行，请核查是否已完工")
     t["receipt_sig"] = sig
-    if handle_transient_error(d, tid, t["role"], t.setdefault("err", {}), pane, hs, b, actions):
+    if handle_transient_error(d, tid, t["session"], t["role"], t.setdefault("err", {}), pane, hs, b, actions):
         t["status"] = "异常停机（见事件记录）"
         return
     if hs == "working":
@@ -334,7 +329,7 @@ def maybe_wake(
     d: dict,
     me: tuple[str, str] | None,
     tails: dict[str, str],
-    actions: list[tuple[str, ...]],
+    actions: list[tuple[str, tuple[str, ...], dict]],
 ) -> None:
     unread = [e for e in d["events"] if not e["read"]]
     if not unread or not d["wake"] or me is None:
@@ -354,16 +349,18 @@ def maybe_wake(
     script_rel = ".agents/skills/multi-agent-orchestration/scripts/dispatch-board.py"
     actions.append(
         (
-            "agent",
-            "prompt",
-            pane,
-            f"【派活面板 → 主控】当前有 {len(unread)} 条待处理事件：{items}。"
-            f"这是派活面板自动发送的监控提醒，非用户发言；请核对回执完成三查与清场，向用户简要汇报进展后执行 "
-            f"BOARD_STATE={STATE} python3 {script_rel} ack。",
+            "wake",
+            (
+                "agent",
+                "prompt",
+                pane,
+                f"【派活面板 → 主控】当前有 {len(unread)} 条待处理事件：{items}。"
+                f"这是派活面板自动发送的监控提醒，非用户发言；请核对回执完成三查与清场，向用户简要汇报进展后执行 "
+                f"BOARD_STATE={STATE} python3 {script_rel} ack。",
+            ),
+            {"count": len(unread)},
         )
     )
-    d["wakes"], d["last_wake"] = d["wakes"] + 1, now
-    log(d, f"已唤醒主控（第 {d['wakes']} 次），汇总 {len(unread)} 条事件")
 
 
 def render(d: dict, me: tuple[str, str] | None) -> None:
@@ -398,6 +395,38 @@ def snapshot_tasks() -> dict[str, str]:
         return {tid: t["session"] for tid, t in d.get("tasks", {}).items()}
 
 
+def apply_action_outcomes(outcomes: list[tuple[str, dict, bool, str]], found: dict[str, tuple[str, str, str]] | None) -> None:
+    with State() as d:
+        me = tick_me(d, found)
+        for act_kind, meta, ok, err_detail in outcomes:
+            now = time.time()
+            if act_kind == "skip_survey":
+                tid = meta["tid"]
+                log(d, f"{tid} 自动跳过 CLI 问卷弹窗" if ok else f"{tid} 发送跳过问卷键失败：{err_detail}")
+            elif act_kind == "net_continue":
+                tid, sess = meta["tid"], meta["session"]
+                t = d["tasks"].get(tid)
+                if not ok:
+                    log(d, f"{tid} 发送断网恢复 continue 失败（未计入重试次数）：{err_detail}")
+                    continue
+                if t is None or t.get("session") != sess:
+                    continue
+                st = t.setdefault("err", {})
+                tries = st.get("tries", 0) + 1
+                st["tries"], st["sent_at"] = tries, now
+                d["net_last_continue"] = now
+                log(d, f"{tid} 已自动发送断网恢复 continue（第 {tries} 次）")
+                if tries == 3:
+                    event(d, tid, "瞬时断网已连发 3 次 continue 仍未恢复，请核查网络状态")
+            elif act_kind == "wake":
+                if not ok:
+                    log(d, f"唤醒主控发送失败（未计入唤醒冷却）：{err_detail}")
+                    continue
+                d["wakes"], d["last_wake"] = d["wakes"] + 1, now
+                log(d, f"已唤醒主控（第 {d['wakes']} 次），汇总 {meta['count']} 条事件")
+        render(d, me)
+
+
 def tick() -> None:
     snap_tasks = snapshot_tasks()
     allow = (set(snap_tasks.values()) | {ME}) - {""}
@@ -407,7 +436,7 @@ def tick() -> None:
         panes_to_read = {found[key][0] for key in allow if key in found}
         for pane in panes_to_read:
             tails[pane] = bottom(pane, 20)
-    actions: list[tuple[str, ...]] = []
+    actions: list[tuple[str, tuple[str, ...], dict]] = []
     with State() as d:
         me = tick_me(d, found)
         for tid, t in list(d["tasks"].items()):
@@ -415,9 +444,18 @@ def tick() -> None:
                 continue
             tick_task(d, tid, t, found, tails, actions)
         maybe_wake(d, me, tails, actions)
-        render(d, me)
-    for act in actions:
-        herdr(*act)
+        if not actions:
+            render(d, me)
+    if not actions:
+        return
+    outcomes: list[tuple[str, dict, bool, str]] = []
+    for act_kind, cmd_args, meta in actions:
+        try:
+            code, _ = herdr(*cmd_args)
+            outcomes.append((act_kind, meta, code == 0, f"exit={code}" if code != 0 else ""))
+        except Exception as exc:
+            outcomes.append((act_kind, meta, False, type(exc).__name__))
+    apply_action_outcomes(outcomes, found)
 
 
 def run() -> None:

@@ -9,7 +9,7 @@ description: >-
 # 多会话编排与派活面板治理 Skill
 
 **skill_id**: `multi-agent-orchestration`
-**版本**: 1.0.3
+**版本**: 1.0.4
 **output_dir**: `docs/dispatch/`
 **SPEC**: [SPEC.md](./SPEC.md)
 

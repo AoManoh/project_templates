@@ -1,11 +1,11 @@
 # 主动取证与连续失败换源规则规范
 
-**版本**: 2.0.3
+**版本**: 2.0.4
 **适用范围**: 项目级共享主动取证与验证行为叠加规范（`output_dir = N/A`），面向开发、调试、重构、审查、运维与 Git 场景的提问前自查、同轮延伸核验、连续无新证据切换信息源与完成前证据核对
 
 ---
 
-## 1. 设计目标与去黑话原则
+## 1. 设计目标与禁用管理套话的原因
 
 `pua` 是行为型 Overlay Skill，不生成独立目录下的业务文档，不抢占主治理 Skill（如 `development-governance`、`systematic-debugging`、`code-review`、`release-and-ops-governance`、`git-governance`）的 owner 与进出门禁。
 
@@ -23,7 +23,7 @@
 1. **单一正本位置**：固定维护于 `.agents/skills/pua/`，供 Codex CLI、Devin CLI 与 Antigravity CLI 原生自动发现，并通过 `AGENTS.md` §0.2/§0.3/§3 引用。
 2. **与主治理 Skill 的协同**：
    - 叠加在 `requirements-governance` 上：强制先查清仓库与外部可查事实再向用户提业务问题，不替代用户业务裁决权；
-   - 叠加在 `development-governance` / `refactor-governance` 上：杜绝半截交差与“留待后续清理”借口，强制同轮扫查同类问题并跑完实包/残留验证；
+   - 叠加在 `development-governance` / `refactor-governance` 上：不允许只完成单点改动而把同模块的同类修改推迟到后续任务，强制同轮扫查同类问题并跑完安装包或残留验证；
    - 叠加在 `systematic-debugging` 上：与“连改 2 轮无效停止修改并转只读正反样本对照”联动，按 L1–L4 步骤切换信息源与构造最小独立复现，阻止重复试错；
    - 叠加在 `code-review` / `release-and-ops-governance` / `git-governance` 上：强化“无当轮一手证据绝不宣称通过”，严禁越过用户发布与高危授权。
 
@@ -33,6 +33,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| 2.0.4 | 将 L1–L4 判断列与协同说明中的剩余比喻和概括性俗语全部改写为直接条件与动作陈述 |
 | 2.0.3 | 将剩余口语化俗语全部改写为具体的主体、触发条件、动作与结果表述 |
 | 2.0.2 | 移除剩余概括性抽象短语与口语化比喻，统一改写为具体的主体、条件、动作与结果 |
 | 2.0.1 | 清理正文中残留的自造抽象标签，全部改写为直接的动作与条件描述，对齐 `engineering-writing-style` |
