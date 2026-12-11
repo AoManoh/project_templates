@@ -93,11 +93,9 @@ def agents(allow: set[str] | None = None) -> dict[str, tuple[str, str, str]] | N
         raw_cwd = (a.get("cwd") or "").strip()
         if not raw_cwd:
             continue
-        cwd = os.path.abspath(raw_cwd)
-        in_root = cwd == ROOT or cwd.startswith(ROOT + os.sep)
         sess_val = (a.get("agent_session") or {}).get("value") or ""
         tag_name = a.get("name") or ""
-        if not (in_root or (sess_val and sess_val in allow_set) or (tag_name and tag_name in allow_set)):
+        if not ((sess_val and sess_val in allow_set) or (tag_name and tag_name in allow_set)):
             continue
         pane = a["pane_id"]
         status = a.get("agent_status") or "unknown"
@@ -198,7 +196,16 @@ def event(d: dict, tid: str, text: str) -> None:
     log(d, f"需处理：{tid} {text}")
 
 
-def handle_transient_error(d: dict, tid: str, role: str, st: dict, pane: str, hs: str, b: str) -> bool:
+def handle_transient_error(
+    d: dict,
+    tid: str,
+    role: str,
+    st: dict,
+    pane: str,
+    hs: str,
+    b: str,
+    actions: list[tuple[str, ...]],
+) -> bool:
     now = time.time()
     if hs in ("working", "blocked"):
         if st.get("tries") and now - st.get("sent_at", now) > ERR_STABLE:
@@ -223,7 +230,7 @@ def handle_transient_error(d: dict, tid: str, role: str, st: dict, pane: str, hs
     if now - d.get("net_last_continue", 0) < NET_GAP:
         return True
     msg = f"【总控 → {role}】continue。刚才连接服务器的网络瞬时中断，请从刚才未完成的节点继续执行（已完成部分勿重做），做完按任务书写回执。"
-    herdr("agent", "prompt", pane, msg)
+    actions.append(("agent", "prompt", pane, msg))
     st["tries"], st["sent_at"] = tries + 1, now
     d["net_last_continue"] = now
     log(d, f"{tid} 已自动发送断网恢复 continue（第 {tries + 1} 次）")
@@ -232,7 +239,14 @@ def handle_transient_error(d: dict, tid: str, role: str, st: dict, pane: str, hs
     return True
 
 
-def tick_task(d: dict, tid: str, t: dict, found: dict[str, tuple[str, str, str]] | None) -> None:
+def tick_task(
+    d: dict,
+    tid: str,
+    t: dict,
+    found: dict[str, tuple[str, str, str]] | None,
+    tails: dict[str, str],
+    actions: list[tuple[str, ...]],
+) -> None:
     if found is None:
         return
     if t["session"] not in found:
@@ -242,9 +256,9 @@ def tick_task(d: dict, tid: str, t: dict, found: dict[str, tuple[str, str, str]]
         return
     pane, real, kind = found[t["session"]]
     t["kind"] = kind
-    b = bottom(pane, 20)
+    b = tails.get(pane, "")
     if kind == "agy" and "Help us improve" in b and "[0] Skip" in b:
-        herdr("pane", "send-keys", pane, "0")
+        actions.append(("pane", "send-keys", pane, "0"))
         log(d, f"{tid} 自动跳过 CLI 问卷弹窗")
         return
     waiting = real not in ("working", "blocked") and kind == "agy" and bool(AGY_TASK_RE.search(b) or AGY_BG_RE.search(b))
@@ -262,7 +276,7 @@ def tick_task(d: dict, tid: str, t: dict, found: dict[str, tuple[str, str, str]]
         t["receipt_at"], t["receipt_in_run"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), True
         event(d, tid, "任务书回执小节有新内容但未见「- 完成时间：」行，请核查是否已完工")
     t["receipt_sig"] = sig
-    if handle_transient_error(d, tid, t["role"], t.setdefault("err", {}), pane, hs, b):
+    if handle_transient_error(d, tid, t["role"], t.setdefault("err", {}), pane, hs, b, actions):
         t["status"] = "异常停机（见事件记录）"
         return
     if hs == "working":
@@ -316,7 +330,12 @@ def tick_me(d: dict, found: dict[str, tuple[str, str, str]] | None) -> tuple[str
     return pane, hs
 
 
-def maybe_wake(d: dict, me: tuple[str, str] | None) -> None:
+def maybe_wake(
+    d: dict,
+    me: tuple[str, str] | None,
+    tails: dict[str, str],
+    actions: list[tuple[str, ...]],
+) -> None:
     unread = [e for e in d["events"] if not e["read"]]
     if not unread or not d["wake"] or me is None:
         return
@@ -329,17 +348,19 @@ def maybe_wake(d: dict, me: tuple[str, str] | None) -> None:
         return log(d, f"暂缓唤醒：主控刚空闲 {int(idle)}s（宽限期 {GRACE}s）")
     if now - d["last_wake"] < GAP:
         return log(d, f"暂缓唤醒：距上次唤醒不足 {GAP}s")
-    if input_has_text(bottom(pane, 14)):
+    if input_has_text(tails.get(pane, "")):
         return log(d, "暂缓唤醒：主控输入框内有人正在输入")
     items = "；".join(f"{e['task']} {e['text']}" for e in unread)
     script_rel = ".agents/skills/multi-agent-orchestration/scripts/dispatch-board.py"
-    herdr(
-        "agent",
-        "prompt",
-        pane,
-        f"【派活面板 → 主控】当前有 {len(unread)} 条待处理事件：{items}。"
-        f"这是派活面板自动发送的监控提醒，非用户发言；请核对回执完成三查与清场，向用户简要汇报进展后执行 "
-        f"BOARD_STATE={STATE} python3 {script_rel} ack。",
+    actions.append(
+        (
+            "agent",
+            "prompt",
+            pane,
+            f"【派活面板 → 主控】当前有 {len(unread)} 条待处理事件：{items}。"
+            f"这是派活面板自动发送的监控提醒，非用户发言；请核对回执完成三查与清场，向用户简要汇报进展后执行 "
+            f"BOARD_STATE={STATE} python3 {script_rel} ack。",
+        )
     )
     d["wakes"], d["last_wake"] = d["wakes"] + 1, now
     log(d, f"已唤醒主控（第 {d['wakes']} 次），汇总 {len(unread)} 条事件")
@@ -370,23 +391,33 @@ def allowed_keys(d: dict, extra: str = "") -> set[str]:
     return ({ME, extra, *(t["session"] for t in d.get("tasks", {}).values())} - {""})
 
 
-def peek_allowed_keys(extra: str = "") -> set[str]:
-    try:
-        with open(STATE, encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        data = {}
-    return allowed_keys(data if isinstance(data, dict) else {}, extra)
+def snapshot_tasks() -> dict[str, str]:
+    if not os.path.exists(STATE):
+        return {}
+    with State() as d:
+        return {tid: t["session"] for tid, t in d.get("tasks", {}).items()}
 
 
 def tick() -> None:
-    found = agents(peek_allowed_keys())
+    snap_tasks = snapshot_tasks()
+    allow = (set(snap_tasks.values()) | {ME}) - {""}
+    found = agents(allow)
+    tails: dict[str, str] = {}
+    if found:
+        panes_to_read = {found[key][0] for key in allow if key in found}
+        for pane in panes_to_read:
+            tails[pane] = bottom(pane, 20)
+    actions: list[tuple[str, ...]] = []
     with State() as d:
         me = tick_me(d, found)
         for tid, t in list(d["tasks"].items()):
-            tick_task(d, tid, t, found)
-        maybe_wake(d, me)
+            if snap_tasks.get(tid) != t.get("session"):
+                continue
+            tick_task(d, tid, t, found, tails, actions)
+        maybe_wake(d, me, tails, actions)
         render(d, me)
+    for act in actions:
+        herdr(*act)
 
 
 def run() -> None:
@@ -430,18 +461,21 @@ def main() -> None:
     cmd = args[0]
     pre_found: dict[str, tuple[str, str, str]] = {}
     if cmd == "add" and len(args) in (5, 6):
-        pre_found = agents(peek_allowed_keys(args[3])) or {}
+        pre_found = agents((set(snapshot_tasks().values()) | {ME, args[3]}) - {""}) or {}
     elif cmd == "send" and len(args) == 3:
-        pre_found = agents(peek_allowed_keys()) or {}
         with State() as d:
             if args[1] not in d["tasks"]:
                 sys.exit(f"发送失败：未登记任务 {args[1]}")
             target_session = d["tasks"][args[1]]["session"]
+        pre_found = agents(({ME, target_session}) - {""}) or {}
         pane = pre_found.get(target_session, (None, "", ""))[0]
         if pane is None or herdr("agent", "prompt", pane, args[2])[0] != 0:
             sys.exit(f"发送失败：Herdr 中未找到 {target_session} 或 agent prompt 返回非零")
         with State() as d:
-            t = d["tasks"][args[1]]
+            t = d["tasks"].get(args[1])
+            if t is None or t.get("session") != target_session:
+                log(d, f"任务 {args[1]} 在发送指令期间已关闭或重绑，跳过状态回写")
+                return
             t["sent"] = t.get("sent", 0) + 1
             t["receipt_in_run"], t["notified_stop"], t["await_start"], t["sent_at"], t["done_in_run"] = False, False, True, time.time(), False
             log(d, f"向 {args[1]} 发送第 {t['sent']} 条指令")

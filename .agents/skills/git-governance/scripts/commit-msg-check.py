@@ -86,9 +86,9 @@ def check_message(text: str, label: str, public_repo: bool = False) -> list[str]
     if title.startswith("Merge "):
         return []
     if not HEADER_RE.match(title):
-        errors.append(f"[{label}] 标题不符合 '<type>[optional(scope)][!]: <具体变化>' 格式: {title!r}")
+        errors.append(f"[{label}] 第 1 行标题不符合 '<type>[optional(scope)][!]: <具体变化>' 格式（已隐去标题原文）")
     if title.endswith(("。", ".")):
-        errors.append(f"[{label}] 标题末尾不应带句号: {title!r}")
+        errors.append(f"[{label}] 第 1 行标题末尾不应带句号（已隐去标题原文）")
     if len(lines) < 3 or lines[1].strip() != "":
         errors.append(f"[{label}] 标题与正文之间必须保留一行空行")
 
@@ -118,7 +118,7 @@ def check_message(text: str, label: str, public_repo: bool = False) -> list[str]
     for sec, content_lines in sec_buf.items():
         joined = " ".join(content_lines).strip()
         if not joined or EMPTY_FILLER_RE.match(joined):
-            errors.append(f"[{label}] 段落「{sec}」内容为空或仅含无信息占位词: {joined!r}")
+            errors.append(f"[{label}] 段落「{sec}」内容为空或仅含无信息占位词")
 
     for desc, pat in SECRET_PATTERNS:
         m_sec = pat.search(text)

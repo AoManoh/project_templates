@@ -1,6 +1,6 @@
 # Chrome CDP Skill 规范
 
-**版本**: 1.1.2
+**版本**: 1.1.3
 **适用范围**: 本地 Chrome remote debugging 的连接模式、授权边界、实例绑定、失败恢复与稳定复用
 
 ---
@@ -285,3 +285,4 @@ CDP 的选择必须分层，不能把 browser endpoint、window 和 tab 混成�
 | 1.1.0 | 2026-12-11 | 改为客户端中立表述；修复首次 browser-level 握手首条命令仅等 15s 的问题，统一将 `CDP_ATTACH_APPROVAL_TIMEOUT_MS` 默认值升至 75000ms 并覆盖未确认握手的首条命令；新增登录态写操作前置账号归属核验与验证码/支付/实名人工专属红线 |
 | 1.1.1 | 2026-12-11 | 将 `doctor` 单候选 direct WebSocket 探针在 `onopen` 发出 `Browser.getVersion` 后的授权等待同样接入 `CDP_ATTACH_APPROVAL_TIMEOUT_MS`（75000ms），且进入授权冷却后不再盲目重发第 2 次重试；对 `status`/`doctor` 与状态记录中的 WebSocket URL 统一脱敏，剥离 userinfo 与查询参数 |
 | 1.1.2 | 2026-12-11 | 对本机与远程 WebSocket URL 统一隐藏非根路径标识、userinfo 与查询参数，并将 `CDP.connect` 超时/断连报错及待授权 scope 标识全部改为脱敏 URL 与 SHA-256 短指纹 |
+| 1.1.3 | 2026-12-11 | `status` 与 `doctor` 环境变量头统一输出 `SET/(unset)`，并对非回环主机地址（`host:port`）在 `redactWsUrl`、`browserApprovalLabel` 及 `CDP_HOST` 输出中一并脱敏为 `<redacted-host>` |

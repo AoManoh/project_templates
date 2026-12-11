@@ -56,7 +56,7 @@ const DAEMON_CONNECT_RETRIES = Math.ceil(DAEMON_CONNECT_TIMEOUT / DAEMON_CONNECT
 const MIN_TARGET_PREFIX_LEN = 8;
 const IS_WINDOWS = process.platform === 'win32';
 const IS_WSL = !IS_WINDOWS && existsSync('/proc/sys/fs/binfmt_misc/WSLInterop');
-const LOCALHOST_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
+const LOCALHOST_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const CHROME_EXEC_RE = /^(chrome|google-chrome|google-chrome-beta|google-chrome-stable|chromium|chromium-browser|msedge|brave|brave-browser|vivaldi|vivaldi-bin)(\.exe)?$/i;
 
 function sanitizeInstanceName(value) {
@@ -101,6 +101,9 @@ function browserApprovalScope(wsUrl) {
 function browserApprovalLabel(wsUrl) {
   try {
     const parsed = new URL(wsUrl);
+    if (!LOCALHOST_HOSTS.has(parsed.hostname)) {
+      return 'browser WebSocket <redacted-host>';
+    }
     return `browser WebSocket ${parsed.hostname}:${parsed.port || (parsed.protocol === 'wss:' ? '443' : '80')}`;
   } catch {
     return 'browser WebSocket';
@@ -114,9 +117,10 @@ function redactWsUrl(value) {
     const parsed = new URL(raw);
     const hasAuth = Boolean(parsed.username || parsed.password);
     const authPrefix = hasAuth ? '<redacted>@' : '';
+    const safeHost = LOCALHOST_HOSTS.has(parsed.hostname) ? parsed.host : '<redacted-host>';
     const safePath = (!parsed.pathname || parsed.pathname === '/') ? parsed.pathname : '/<redacted-path>';
     const querySuffix = parsed.search ? '?<redacted>' : '';
-    return `${parsed.protocol}//${authPrefix}${parsed.host}${safePath}${querySuffix}`;
+    return `${parsed.protocol}//${authPrefix}${safeHost}${safePath}${querySuffix}`;
   } catch {
     return '<redacted-invalid-url>';
   }
@@ -124,8 +128,13 @@ function redactWsUrl(value) {
 
 function formatWsEnvState(value) {
   const raw = String(value || '').trim();
-  if (!raw) return '(unset)';
-  return `SET (${redactWsUrl(raw)})`;
+  return raw ? 'SET' : '(unset)';
+}
+
+function formatHostEnvState(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '127.0.0.1';
+  return LOCALHOST_HOSTS.has(raw) ? raw : 'SET (<redacted-host>)';
 }
 
 function getWslWindowsPortCandidates() {
@@ -955,7 +964,7 @@ async function doctorReport() {
     `CDP_PORT_FILE: ${process.env.CDP_PORT_FILE || '(unset)'}`,
     `CDP_WS_URL: ${formatWsEnvState(process.env.CDP_WS_URL || process.env.CDP_BROWSER_WS_URL)}`,
     `CDP_PORT: ${process.env.CDP_PORT || '(unset)'}`,
-    `CDP_HOST: ${process.env.CDP_HOST || '127.0.0.1'}`,
+    `CDP_HOST: ${formatHostEnvState(process.env.CDP_HOST)}`,
     '',
   ];
 
