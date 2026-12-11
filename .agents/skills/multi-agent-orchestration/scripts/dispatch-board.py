@@ -54,6 +54,8 @@ NET_ERR_WAIT = 120
 NET_GAP = 20
 ERR_STABLE = 120
 FAIL_ALERT = 8
+HERDR_TIMEOUT = int(os.environ.get("BOARD_HERDR_TIMEOUT", "15"))
+CLAIM_TTL = max(75, HERDR_TIMEOUT + 15)
 DRY = False
 
 NET_ERR_KEYS = ("Therewasanetworkissueconnectingtotheserver",)
@@ -74,7 +76,7 @@ def herdr(*args: str) -> tuple[int, str]:
     if DRY and args[:2] in (("agent", "prompt"), ("pane", "send-keys")):
         print(f"[selftest-dry] skip send to {args[2]}: {args[3][:60]}")
         return 0, ""
-    r = subprocess.run(["herdr", *args], capture_output=True, text=True, timeout=60)
+    r = subprocess.run(["herdr", *args], capture_output=True, text=True, timeout=HERDR_TIMEOUT)
     return r.returncode, r.stdout
 
 
@@ -228,10 +230,19 @@ def handle_transient_error(
     tries = st.get("tries", 0)
     if now - max(st["seen_at"], st.get("sent_at", 0)) < NET_ERR_WAIT or input_has_text(b):
         return True
-    if now - d.get("net_last_continue", 0) < NET_GAP or any(a[0] == "net_continue" for a in actions):
+    if (
+        now - d.get("net_last_continue", 0) < NET_GAP
+        or now < d.get("net_inflight_until", 0)
+        or now < st.get("inflight_until", 0)
+        or any(a[0] == "net_continue" for a in actions)
+    ):
         return True
+    token = f"{os.getpid()}-{now:.6f}-{tid}-net"
+    lease_until = now + CLAIM_TTL
+    d["net_inflight_until"], d["net_inflight_token"] = lease_until, token
+    st["inflight_until"], st["inflight_token"] = lease_until, token
     msg = f"【总控 → {role}】continue。刚才连接服务器的网络瞬时中断，请从刚才未完成的节点继续执行（已完成部分勿重做），做完按任务书写回执。"
-    actions.append(("net_continue", ("agent", "prompt", pane, msg), {"tid": tid, "session": session}))
+    actions.append(("net_continue", ("agent", "prompt", pane, msg), {"tid": tid, "session": session, "token": token}))
     return True
 
 
@@ -254,7 +265,11 @@ def tick_task(
     t["kind"] = kind
     b = tails.get(pane, "")
     if kind == "agy" and "Help us improve" in b and "[0] Skip" in b:
-        actions.append(("skip_survey", ("pane", "send-keys", pane, "0"), {"tid": tid}))
+        now = time.time()
+        if now >= t.get("survey_inflight_until", 0):
+            token = f"{os.getpid()}-{now:.6f}-{tid}-survey"
+            t["survey_inflight_until"], t["survey_inflight_token"] = now + CLAIM_TTL, token
+            actions.append(("skip_survey", ("pane", "send-keys", pane, "0"), {"tid": tid, "session": t["session"], "token": token}))
         return
     waiting = real not in ("working", "blocked") and kind == "agy" and bool(AGY_TASK_RE.search(b) or AGY_BG_RE.search(b))
     hs = "working" if waiting else real
@@ -343,8 +358,12 @@ def maybe_wake(
         return log(d, f"暂缓唤醒：主控刚空闲 {int(idle)}s（宽限期 {GRACE}s）")
     if now - d["last_wake"] < GAP:
         return log(d, f"暂缓唤醒：距上次唤醒不足 {GAP}s")
+    if now < d.get("wake_inflight_until", 0):
+        return
     if input_has_text(tails.get(pane, "")):
         return log(d, "暂缓唤醒：主控输入框内有人正在输入")
+    token = f"{os.getpid()}-{now:.6f}-wake"
+    d["wake_inflight_until"], d["wake_inflight_token"] = now + CLAIM_TTL, token
     items = "；".join(f"{e['task']} {e['text']}" for e in unread)
     script_rel = ".agents/skills/multi-agent-orchestration/scripts/dispatch-board.py"
     actions.append(
@@ -358,7 +377,7 @@ def maybe_wake(
                 f"这是派活面板自动发送的监控提醒，非用户发言；请核对回执完成三查与清场，向用户简要汇报进展后执行 "
                 f"BOARD_STATE={STATE} python3 {script_rel} ack。",
             ),
-            {"count": len(unread)},
+            {"count": len(unread), "token": token},
         )
     )
 
@@ -400,12 +419,26 @@ def apply_action_outcomes(outcomes: list[tuple[str, dict, bool, str]], found: di
         me = tick_me(d, found)
         for act_kind, meta, ok, err_detail in outcomes:
             now = time.time()
+            token = meta.get("token")
             if act_kind == "skip_survey":
-                tid = meta["tid"]
-                log(d, f"{tid} 自动跳过 CLI 问卷弹窗" if ok else f"{tid} 发送跳过问卷键失败：{err_detail}")
+                tid, sess = meta["tid"], meta.get("session")
+                t = d["tasks"].get(tid)
+                if t is not None and t.get("survey_inflight_token") == token:
+                    t.pop("survey_inflight_until", None)
+                    t.pop("survey_inflight_token", None)
+                if t is not None and (sess is None or t.get("session") == sess):
+                    log(d, f"{tid} 自动跳过 CLI 问卷弹窗" if ok else f"{tid} 发送跳过问卷键失败：{err_detail}")
             elif act_kind == "net_continue":
                 tid, sess = meta["tid"], meta["session"]
+                if d.get("net_inflight_token") == token:
+                    d.pop("net_inflight_until", None)
+                    d.pop("net_inflight_token", None)
                 t = d["tasks"].get(tid)
+                if t is not None:
+                    st_cur = t.get("err")
+                    if isinstance(st_cur, dict) and st_cur.get("inflight_token") == token:
+                        st_cur.pop("inflight_until", None)
+                        st_cur.pop("inflight_token", None)
                 if not ok:
                     log(d, f"{tid} 发送断网恢复 continue 失败（未计入重试次数）：{err_detail}")
                     continue
@@ -419,6 +452,9 @@ def apply_action_outcomes(outcomes: list[tuple[str, dict, bool, str]], found: di
                 if tries == 3:
                     event(d, tid, "瞬时断网已连发 3 次 continue 仍未恢复，请核查网络状态")
             elif act_kind == "wake":
+                if d.get("wake_inflight_token") == token:
+                    d.pop("wake_inflight_until", None)
+                    d.pop("wake_inflight_token", None)
                 if not ok:
                     log(d, f"唤醒主控发送失败（未计入唤醒冷却）：{err_detail}")
                     continue
@@ -444,18 +480,22 @@ def tick() -> None:
                 continue
             tick_task(d, tid, t, found, tails, actions)
         maybe_wake(d, me, tails, actions)
-        if not actions:
-            render(d, me)
+        render(d, me)
     if not actions:
         return
     outcomes: list[tuple[str, dict, bool, str]] = []
-    for act_kind, cmd_args, meta in actions:
-        try:
-            code, _ = herdr(*cmd_args)
-            outcomes.append((act_kind, meta, code == 0, f"exit={code}" if code != 0 else ""))
-        except Exception as exc:
-            outcomes.append((act_kind, meta, False, type(exc).__name__))
-    apply_action_outcomes(outcomes, found)
+    try:
+        for act_kind, cmd_args, meta in actions:
+            try:
+                code, _ = herdr(*cmd_args)
+                outcomes.append((act_kind, meta, code == 0, f"exit={code}" if code != 0 else ""))
+            except Exception as exc:
+                outcomes.append((act_kind, meta, False, type(exc).__name__))
+    finally:
+        if len(outcomes) < len(actions):
+            for act_kind, _, meta in actions[len(outcomes):]:
+                outcomes.append((act_kind, meta, False, "Interrupted"))
+        apply_action_outcomes(outcomes, found)
 
 
 def run() -> None:
