@@ -28,7 +28,7 @@
 | 依赖 | 用途 | 必要性 |
 |------|------|--------|
 | Chrome MCP | 浏览器自动化操作、截图、网络监控 | E2E/API 测试必需 |
-| auggie-mcp Skill | 源码语义检索、根因追溯 | 推荐；失败时必须改用 view 工具读取真实文件 |
+| openace-mcp Skill | 源码语义检索、根因追溯 | 推荐；失败时必须改用 view 工具读取真实文件 |
 | view 工具 | 读取源码文件确认 | 所有活动必需 |
 
 ### 1.3 关联规范
@@ -186,11 +186,11 @@ docs/code-review/YYYY-MM-DD-{scope}.md
 
 **执行步骤**:
 1. **前端追溯**：
-   - 从网络请求的 URL 出发，使用 auggie-mcp Skill 检索前端 API 调用代码
+   - 从网络请求的 URL 出发，使用 openace-mcp Skill 检索前端 API 调用代码
    - 使用 view 工具确认源码内容（避免缓存不一致）
    - 追溯调用链：组件 -> store/composable -> API 函数
 2. **后端追溯**（如果网络请求返回错误）：
-   - 从 API 路由出发，使用 auggie-mcp Skill 检索后端路由处理函数
+   - 从 API 路由出发，使用 openace-mcp Skill 检索后端路由处理函数
    - 使用 view 工具确认源码内容
    - 追溯调用链：路由 -> 服务层 -> 数据层
 3. **根因定位**：
@@ -198,8 +198,8 @@ docs/code-review/YYYY-MM-DD-{scope}.md
    - 分析深层原因（为什么代码会写成这样）
 
 **关键约束**:
-- auggie-mcp Skill 检索后，必须用 view 工具读取真实文件确认
-- 如果 auggie-mcp Skill 调用失败，重试一次后改用 view 工具直接读取
+- openace-mcp Skill 检索后，必须用 view 工具读取真实文件确认
+- 如果 openace-mcp Skill 调用失败，重试一次后改用 view 工具直接读取
 
 ### 4.6 generate_bug_report
 
@@ -224,7 +224,7 @@ docs/code-review/YYYY-MM-DD-{scope}.md
 
 **执行步骤**:
 1. 确定审查范围：变更文件、关联调用链、配置、脚本、测试和文档。
-2. 使用 auggie-mcp Skill 检索相关代码，再用 view 工具读取真实文件确认。
+2. 使用 openace-mcp Skill 检索相关代码，再用 view 工具读取真实文件确认。
 3. 检查安全性、并发/资源安全、性能、数据一致性、错误处理、架构边界、测试覆盖和文档同步。
 4. 中高风险变更可并行委派子代理、人工 reviewer 或外部审查工具补充视角。
 5. 合并所有审查结论，去重、分级，并标出阻塞项、非阻塞风险和验证缺口。
@@ -299,7 +299,7 @@ docs/code-review/YYYY-MM-DD-{scope}.md
 | 页面加载超时 | 重试一次，仍失败则记录为环境问题 |
 | 元素不可点击 | 记录为 UI 问题（元素被遮挡或禁用） |
 | 网络请求超时 | 记录为后端问题 |
-| auggie-mcp Skill 失败 | 重试一次，仍失败则用 view 工具直接读取 |
+| openace-mcp Skill 失败 | 重试一次，仍失败则用 view 工具直接读取 |
 | 截图失败 | 用 take_snapshot 文本快照替代 |
 | 辅助 reviewer 不可用 | 记录降级原因，由主 AI 助手直接完成审查 |
 | 辅助 reviewer 输出为空或不可解释 | 不采纳该输出，改为主 AI 助手直接审查并说明原因 |

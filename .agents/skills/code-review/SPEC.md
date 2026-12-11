@@ -98,7 +98,7 @@
 | 屏幕截图 | Chrome MCP take_screenshot | E2E | 必需 |
 | 网络请求/响应 | Chrome MCP list_network_requests + get_network_request | E2E, API | 必需 |
 | 控制台日志 | Chrome MCP list_console_messages | E2E | 按需 |
-| 源码片段 | auggie-mcp Skill + view | CR, E2E, API | 必需（根因追溯时） |
+| 源码片段 | openace-mcp Skill + view | CR, E2E, API | 必需（根因追溯时） |
 | API 请求/响应体 | Chrome MCP 或 HTTP 客户端 | API | 必需 |
 
 ### 5.2 证据引用格式

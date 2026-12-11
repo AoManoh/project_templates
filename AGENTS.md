@@ -8,11 +8,11 @@
 
 本文件只保留全任务每轮必查的核心约束（硬上限 `<= 14 KiB`，防客户端在 16 KiB 静默截断）。动态进度查 `@docs/decisions/project-state.md`，裁决与踩坑查 `@docs/decisions/decision-log.md`。
 
-**渐进披露约定**：单反引号包裹的 `@路径`（如 `@docs/...`、`@.agents/skills/...`）相对本文件所在项目根目录解析，启动时不自动展开；命中触发条件或进入对应动作域时去掉前导 `@` 读取全文，禁凭记忆猜细则。
+**渐进披露约定**：单反引号 `@路径`（如 `@docs/...`、`@.agents/skills/...`）相对本文件所在项目根解析，启动不自动展开；命中条件时去掉 `@` 读取全文，禁凭记忆猜细则。
 
 ## 0. 总则与不可破门禁（最高优先级）
 
-用户决定业务目标、取舍和动作授权；AI 在门禁内自主推进。技术或运行事实与用户陈述冲突时，按 `GATE-SOURCE` 核对一手证据并指出分歧；用户指令不豁免硬门禁，也不把未证实假说变成事实。
+用户定目标、取舍与动作授权；AI 在门禁内推进。技术或运行事实与用户陈述冲突时，按 `GATE-SOURCE` 核对一手证据指出分歧；指令不豁免硬门禁。
 
 ### 0.0 冷启动与压缩回归协议
 
@@ -29,14 +29,14 @@
 |---|---|---|
 | `GATE-ENCODING` | 新建或修改文件 | UTF-8 无 BOM，禁破坏多语言字符或按字节截断中文；Windows 细则见 `@docs/_fragments/encoding-safety.md` |
 | `GATE-EVIDENCE` | 宣称完成/修复/通过/可用 | 当轮取得一手证据并读输出与退出码；**代码测试通过、发版门禁通过、真实用户端到端可用三层证据严格分报，禁互相冒充** |
-| `GATE-PUBLICITY` | 写夹具/文档及暂存提交前 | 编写测试夹具与示例即须用合成或脱敏数据；`git add`/`commit` 前逐文件过 §5 四问 |
-| `GATE-ROOT` | 写文档、规则、脚本或代码 | 项目根固定为本 `AGENTS.md` 所在目录（非最近 `.git/`）；参考仓库只读不改，私有治理文档不进公开代码仓 |
-| `GATE-SOURCE` | 下结论、引事实、做决策 | 先按 §4 查当前一手来源；查项目既有结论先做本地语义检索并读磁盘原文，无记录再查外网；记忆与旧日志不可裁决 |
+| `GATE-PUBLICITY` | 写夹具/文档及暂存提交前 | 测试夹具与示例编写期即须合成或脱敏；暂存提交前过 §5 四问 |
+| `GATE-ROOT` | 写文档、规则、脚本或代码 | 项目根为本文件所在目录（非最近 `.git/`）；参考仓只读，治理文档不进公开代码仓 |
+| `GATE-SOURCE` | 下结论、引事实、做决策 | 先按 §4 查当前一手来源；查项目事实先按 `@.agents/skills/openace-mcp/SKILL.md` 检索并读磁盘原文，无记录再查外网；记忆与旧日志不可裁决 |
 | `GATE-SCOPE` | 跨文件、架构、并发、安全变更 | 按 §6 风险分级执行；高风险变更先给方案、核心代价、风险、回退与退出条件，获用户批准后再编码 |
-| `GATE-NO-SILENT-DEGRADE` | 路由、检索、鉴权、连接异常 | 不满足契约时显式报错并指明原因；未经用户要求，禁私设削弱质量的截断上限或静默切至低质替代路径 |
-| `GATE-INVARIANT` | 排障、多会话操作、增量修改 | 排障默认只读；未经批准禁改用户全局配置（`~/.*`、全局 MCP），禁触碰非本项目目录的会话与进程，禁跑无差别 `pkill -f`/`killall`；动手前先声明既有核心主线不变式 |
-| `GATE-SECRET` | 接触地址、密钥、账号、令牌 | 只从受控 `.env*` 读取；看结构只输出变量名或 `KEY=SET/EMPTY`，严禁打印明文、带密钥注释行、长度或前后缀，严禁入库或写日志；个人私密环境已定不轮换测试凭据时不重复说教 |
-| `GATE-COST` | 计费调用、评测、重型构建/传输 | 花真钱前先算请求量、预计开销与熔断上限报用户批准，**获批且凭据有效后立即推进不卡伪预检**；重型任务前核查宿主机真实物理磁盘（含 WSL 宿主盘）与可用内存 |
+| `GATE-NO-SILENT-DEGRADE` | 路由、检索、鉴权、连接异常 | 不满足契约时显式报错；未经用户要求，禁私设降质截断上限或静默切低质路径 |
+| `GATE-INVARIANT` | 排障、多会话操作、增量修改 | 排障默认只读；禁擅改 `~/.*` 或全局 MCP，禁碰他项目会话/进程，禁跑 `pkill -f`/`killall`；动手前声明核心主线不变式 |
+| `GATE-SECRET` | 接触地址、密钥、账号、令牌 | 只从受控 `.env*` 读取；看结构只输出变量名或 `KEY=SET/EMPTY`，禁打印明文/带密钥注释/长度/前后缀，禁入库写日志；私密环境已定不轮换凭据时不重复说教 |
+| `GATE-COST` | 计费调用、评测、重型构建/传输 | 计费前先算请求量、开销与上限报批，**获批且凭据有效即推进不卡伪预检**；重型任务前核查宿主真实物理磁盘（含 WSL 宿主盘）与内存 |
 
 ### 0.2 冲突裁决与前置三问
 
@@ -71,13 +71,13 @@
 
 ## 3. Skill 调度与渐进披露索引
 
-单任务只设一个 primary owner 和一份主产物（显式 handoff 才切换）；`output_dir=N/A` 的 Overlay 不抢 owner。进入动作域当轮必读对应 `SKILL.md` 及命中 `SPEC.md` 章节。项目内 `.agents/skills/` 与 `.devin/skills/` 优先于全局缓存。遇 `bug/异常`：根因未知走 `systematic-debugging`，根因已知实现走 `development-governance`，独立审查与测试报告走 `code-review`。
+单任务唯一 primary owner 与主产物（显式 handoff 才切换）；Overlay（`output_dir=N/A`）不抢 owner。进入动作域当轮必读 `SKILL.md` 及命中 `SPEC.md` 章节；项目内技能优先于全局缓存。`bug/异常` 分流：根因未知走 `systematic-debugging`，根因已知实现走 `development-governance`，独立审查与测试走 `code-review`。
 
 | 按需渐进加载入口 | 管辖场景摘要 |
 |---|---|
 | `@.agents/skills/requirements-governance/SKILL.md` | 新项目启动入口；业务范围、验收与风险取舍对齐（`docs/requirements/`） |
 | `@.agents/skills/search-planning/SKILL.md` | 多步跨源调研规划；单点外部事实直查不触发（`docs/references/`） |
-| `@.agents/skills/auggie-mcp/SKILL.md` | 本地源码与文档语义检索先行（命中线索必读磁盘原文件） |
+| `@.agents/skills/openace-mcp/SKILL.md` | 本地源码与决策文档语义检索先行（命中线索必读磁盘原文件） |
 | `@.agents/skills/development-governance/SKILL.md` | 中高风险开发闭环：基线、试点、实包验真与文档同步（`docs/development/`） |
 | `@.agents/skills/refactor-governance/SKILL.md` | 架构迁移、实现替换、清兼容层与淘汰旧事实源（`docs/refactor/`） |
 | `@.agents/skills/systematic-debugging/SKILL.md` | 未知根因故障复现 oracle、证据链定位与最小修复（`docs/debug/`） |
@@ -119,7 +119,7 @@
 |---|---|---|
 | **小** | 单文件局部修复；不增接口/配置/脚本/事实源；不触并发、资源、安全与一致性 | 读一手事实源直修，跑验证，同步注释与测试并自审 |
 | **中** | 跨文件改动；新增命令/接口/配置/脚本；需同步文档、测试或调用方 | 说明影响面、不变式与验证方式，按 `@.agents/skills/development-governance/SKILL.md` 闭环 |
-| **高** | 架构迁移、兼容层、身份/权限/写操作、并发资源边界、生产部署与数据变更、破坏兼容 | 先给方案、代价、风险、回退与退出条件等用户批准；按迁移/运维门禁执行，并在 Herdr 可视窗格派异构模型按 `@.agents/skills/code-review/SKILL.md` 独立审查 |
+| **高** | 架构迁移、兼容层、身份/权限/写操作、并发资源边界、生产部署与数据变更、破坏兼容 | 先给方案/代价/风险/回退等用户批准；按迁移或运维门禁执行，并在 Herdr 可视窗格派异构模型按 `@.agents/skills/code-review/SKILL.md` 审查 |
 
 ## 7. 提交、运维留档与体积护栏
 

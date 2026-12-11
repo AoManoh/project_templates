@@ -23,7 +23,7 @@
 
 | 依赖 | 用途 | 必要性 |
 |------|------|--------|
-| auggie-mcp Skill | 源码语义检索、事实检索、影响面定位 | 必需 |
+| openace-mcp Skill | 源码语义检索、事实检索、影响面定位 | 必需 |
 | view 工具 | 读取真实文件确认 | 必需 |
 | code-review Skill | review 与验证证据采集 | 推荐 |
 | docs/references/ | 记录外部依据与技术决策 | 推荐 |

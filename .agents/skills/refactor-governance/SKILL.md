@@ -23,7 +23,7 @@
 
 | 依赖 | 用途 | 必要性 |
 |------|------|--------|
-| auggie-mcp Skill | 定位旧实现、调用链和影响面 | 必需 |
+| openace-mcp Skill | 定位旧实现、调用链和影响面 | 必需 |
 | view 工具 | 读取真实文件确认 | 必需 |
 | code-review Skill | 验证阶段退出质量 | 推荐 |
 | git-governance Skill | 高风险迁移前的基线与分支保护 | 推荐 |
