@@ -64,4 +64,4 @@ docs/**/archive/**
 
 | 版本 | 变更 |
 |---|---|
-| 1.0.0 | 正式新建 `openace-mcp` 替代已淘汰的 `auggie-mcp`：对齐 `codebase_retrieval` / `repo_map` / `workspace_status` 工具契约，移除废弃的外部任务索引，新增 `.openaceignore` 防泄题/重纳入私有决策规则与嵌套 `.gitignore` 假阴性复核要求 |
+| 1.0.0 | 正式新建 `openace-mcp` 接管工作区本地代码与项目文档语义检索：对齐 `codebase_retrieval` / `repo_map` / `workspace_status` 工具契约，移除废弃的外部任务索引，新增 `.openaceignore` 防泄题/重纳入私有决策规则与嵌套 `.gitignore` 假阴性复核要求 |
