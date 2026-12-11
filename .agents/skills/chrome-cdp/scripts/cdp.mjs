@@ -9,6 +9,7 @@
 // finished or set CDP_IDLE_TIMEOUT_MS to a positive value for auto-exit.
 
 import { readFileSync, writeFileSync, unlinkSync, existsSync, mkdirSync, readdirSync } from 'fs';
+import { createHash } from 'crypto';
 import { homedir } from 'os';
 import { resolve } from 'path';
 import { execFileSync, spawn } from 'child_process';
@@ -93,7 +94,8 @@ function approvalPendingPath(scope) {
 }
 
 function browserApprovalScope(wsUrl) {
-  return `browser-${wsUrl}`;
+  const digest = createHash('sha256').update(String(wsUrl || '')).digest('hex').slice(0, 16);
+  return `browser-${digest}`;
 }
 
 function browserApprovalLabel(wsUrl) {
@@ -112,8 +114,7 @@ function redactWsUrl(value) {
     const parsed = new URL(raw);
     const hasAuth = Boolean(parsed.username || parsed.password);
     const authPrefix = hasAuth ? '<redacted>@' : '';
-    const isLocal = LOCALHOST_HOSTS.has(parsed.hostname);
-    const safePath = isLocal ? parsed.pathname : '/<redacted-path>';
+    const safePath = (!parsed.pathname || parsed.pathname === '/') ? parsed.pathname : '/<redacted-path>';
     const querySuffix = parsed.search ? '?<redacted>' : '';
     return `${parsed.protocol}//${authPrefix}${parsed.host}${safePath}${querySuffix}`;
   } catch {
@@ -1280,7 +1281,7 @@ function approvalTimeoutMessage(scope, pending, reason) {
 
 class CDP {
   #ws; #id = 0; #pending = new Map(); #eventHandlers = new Map(); #closeHandlers = [];
-  #approvalScope = ''; #handshakeConfirmed = false;
+  #approvalScope = ''; #approvalLabel = ''; #handshakeConfirmed = false;
 
   #confirmHandshake() {
     if (!this.#approvalScope || this.#handshakeConfirmed) return;
@@ -1293,6 +1294,7 @@ class CDP {
     const existingPending = readApprovalPending(approvalScope);
     if (existingPending) throw new Error(approvalPendingMessage(approvalScope, existingPending));
     this.#approvalScope = approvalScope;
+    this.#approvalLabel = approvalLabel;
     this.#handshakeConfirmed = false;
     const safeWsUrl = redactWsUrl(wsUrl);
     writeApprovalPending(approvalScope, 'browser-websocket-connect-sent', {
@@ -1316,7 +1318,7 @@ class CDP {
         if (settled) return;
         settled = true;
         try { this.#ws?.close(); } catch {}
-        failConnect(`WebSocket connect timed out after ${CONNECT_TIMEOUT}ms: ${wsUrl}.`);
+        failConnect(`WebSocket connect timed out after ${CONNECT_TIMEOUT}ms: ${safeWsUrl}.`);
       }, CONNECT_TIMEOUT);
       this.#ws = new WebSocket(wsUrl);
       this.#ws.onopen = () => {
@@ -1335,7 +1337,7 @@ class CDP {
         if (!settled) {
           settled = true;
           clearTimeout(timer);
-          failConnect(`WebSocket closed before connect: ${wsUrl}.`);
+          failConnect(`WebSocket closed before connect: ${safeWsUrl}.`);
           return;
         }
         this.#closeHandlers.forEach(h => h());
@@ -1371,7 +1373,7 @@ class CDP {
           if (this.#approvalScope && !this.#handshakeConfirmed) {
             writeApprovalPending(this.#approvalScope, 'timed-out-waiting-for-cdp-response', {
               kind: 'browser',
-              label: browserApprovalLabel(this.#approvalScope.replace(/^browser-/, '')),
+              label: this.#approvalLabel || 'browser WebSocket',
               ttlMs: APPROVAL_COOLDOWN,
             });
           }

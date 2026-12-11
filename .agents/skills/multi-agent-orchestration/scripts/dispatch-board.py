@@ -91,8 +91,10 @@ def agents(allow: set[str] | None = None) -> dict[str, tuple[str, str, str]] | N
     found: dict[str, tuple[str, str, str]] = {}
     for a in json.loads(out).get("result", {}).get("agents", []):
         raw_cwd = (a.get("cwd") or "").strip()
-        cwd = os.path.abspath(raw_cwd) if raw_cwd else ""
-        in_root = bool(cwd) and (cwd == ROOT or cwd.startswith(ROOT + os.sep))
+        if not raw_cwd:
+            continue
+        cwd = os.path.abspath(raw_cwd)
+        in_root = cwd == ROOT or cwd.startswith(ROOT + os.sep)
         sess_val = (a.get("agent_session") or {}).get("value") or ""
         tag_name = a.get("name") or ""
         if not (in_root or (sess_val and sess_val in allow_set) or (tag_name and tag_name in allow_set)):
@@ -368,9 +370,18 @@ def allowed_keys(d: dict, extra: str = "") -> set[str]:
     return ({ME, extra, *(t["session"] for t in d.get("tasks", {}).values())} - {""})
 
 
+def peek_allowed_keys(extra: str = "") -> set[str]:
+    try:
+        with open(STATE, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        data = {}
+    return allowed_keys(data if isinstance(data, dict) else {}, extra)
+
+
 def tick() -> None:
+    found = agents(peek_allowed_keys())
     with State() as d:
-        found = agents(allowed_keys(d))
         me = tick_me(d, found)
         for tid, t in list(d["tasks"].items()):
             tick_task(d, tid, t, found)
@@ -417,12 +428,29 @@ def main() -> None:
     if args == ["selftest"]:
         return selftest()
     cmd = args[0]
+    pre_found: dict[str, tuple[str, str, str]] = {}
+    if cmd == "add" and len(args) in (5, 6):
+        pre_found = agents(peek_allowed_keys(args[3])) or {}
+    elif cmd == "send" and len(args) == 3:
+        pre_found = agents(peek_allowed_keys()) or {}
+        with State() as d:
+            if args[1] not in d["tasks"]:
+                sys.exit(f"发送失败：未登记任务 {args[1]}")
+            target_session = d["tasks"][args[1]]["session"]
+        pane = pre_found.get(target_session, (None, "", ""))[0]
+        if pane is None or herdr("agent", "prompt", pane, args[2])[0] != 0:
+            sys.exit(f"发送失败：Herdr 中未找到 {target_session} 或 agent prompt 返回非零")
+        with State() as d:
+            t = d["tasks"][args[1]]
+            t["sent"] = t.get("sent", 0) + 1
+            t["receipt_in_run"], t["notified_stop"], t["await_start"], t["sent_at"], t["done_in_run"] = False, False, True, time.time(), False
+            log(d, f"向 {args[1]} 发送第 {t['sent']} 条指令")
+        return
     with State() as d:
         if cmd == "add" and len(args) in (5, 6):
             tid, role, session, brief = args[1:5]
-            found = agents(allowed_keys(d, session)) or {}
-            hs = found.get(session, ("-", "unknown", "unknown"))[1]
-            kind = found.get(session, ("-", "unknown", "unknown"))[2]
+            hs = pre_found.get(session, ("-", "unknown", "unknown"))[1]
+            kind = pre_found.get(session, ("-", "unknown", "unknown"))[2]
             n, last, sig = receipts(brief)
             d["tasks"][tid] = {
                 "role": role,
@@ -439,14 +467,6 @@ def main() -> None:
                 "kind": kind,
             }
             log(d, f"登记任务 {tid}：{role} {session}（{kind}）{brief}")
-        elif cmd == "send" and len(args) == 3:
-            t = d["tasks"][args[1]]
-            pane = (agents(allowed_keys(d)) or {}).get(t["session"], (None, "", ""))[0]
-            if pane is None or herdr("agent", "prompt", pane, args[2])[0] != 0:
-                sys.exit(f"发送失败：Herdr 中未找到 {t['session']} 或 agent prompt 返回非零")
-            t["sent"] = t.get("sent", 0) + 1
-            t["receipt_in_run"], t["notified_stop"], t["await_start"], t["sent_at"], t["done_in_run"] = False, False, True, time.time(), False
-            log(d, f"向 {args[1]} 发送第 {t['sent']} 条指令")
         elif cmd == "close" and len(args) == 2:
             d["tasks"].pop(args[1], None)
             log(d, f"任务 {args[1]} 验收完毕，移出面板")

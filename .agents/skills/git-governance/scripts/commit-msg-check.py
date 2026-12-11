@@ -61,8 +61,15 @@ PRIVATE_IPV4_RE = re.compile(
     r"(?<![0-9.])(?:10\.(?:\d{1,3}\.){2}\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|"
     r"172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?![0-9.])"
 )
-INTERNAL_DOMAIN_RE = re.compile(r"\b[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9-]+)+\.(?:internal|local|lan|corp|intranet)\b", re.I)
+INTERNAL_DOMAIN_RE = re.compile(
+    r"\b[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9-]+)*\.(?:internal|local|lan|corp|intranet)\b",
+    re.I,
+)
 INTERNAL_SHORT_ID_RE = re.compile(r"(?<![A-Za-z0-9_./-])(?:[DK]\d{1,4}|[LA]\d{2,4})(?![A-Za-z0-9_.-])")
+
+
+def line_of_match(text: str, pos: int) -> int:
+    return text.count("\n", 0, pos) + 1
 
 
 def is_git_tracked(rel_path: str) -> bool:
@@ -116,24 +123,34 @@ def check_message(text: str, label: str, public_repo: bool = False) -> list[str]
     for desc, pat in SECRET_PATTERNS:
         m_sec = pat.search(text)
         if m_sec:
-            errors.append(f"[{label}] 提交信息疑似包含敏感凭据（{desc}）")
+            errors.append(f"[{label}] 第 {line_of_match(text, m_sec.start())} 行疑似包含敏感凭据（{desc}，已隐去匹配值）")
 
     if public_repo:
         for m in DATED_PRIVATE_DOC_RE.finditer(text):
             if not is_git_tracked(m.group(0)):
-                errors.append(f"[{label}] --public-repo 模式下禁止引用未入库的私有日期产物路径: {m.group(0)}")
+                errors.append(
+                    f"[{label}] --public-repo 模式下第 {line_of_match(text, m.start())} 行禁止引用未入库的私有日期产物路径（已隐去匹配值）"
+                )
         m_abs = LOCAL_ABS_PATH_RE.search(text)
         if m_abs:
-            errors.append(f"[{label}] 提交信息禁止携带本机个人目录绝对路径: {m_abs.group(0)}")
+            errors.append(
+                f"[{label}] 第 {line_of_match(text, m_abs.start())} 行禁止携带本机个人目录绝对路径（已隐去匹配值）"
+            )
         m_ip = PRIVATE_IPV4_RE.search(text)
         if m_ip:
-            errors.append(f"[{label}] --public-repo 模式下禁止携带内网 IPv4 地址: {m_ip.group(0)}")
+            errors.append(
+                f"[{label}] --public-repo 模式下第 {line_of_match(text, m_ip.start())} 行禁止携带内网 IPv4 地址（已隐去匹配值）"
+            )
         m_dom = INTERNAL_DOMAIN_RE.search(text)
         if m_dom:
-            errors.append(f"[{label}] --public-repo 模式下禁止携带内部域名: {m_dom.group(0)}")
+            errors.append(
+                f"[{label}] --public-repo 模式下第 {line_of_match(text, m_dom.start())} 行禁止携带内部域名（已隐去匹配值）"
+            )
         m_id = INTERNAL_SHORT_ID_RE.search(text)
         if m_id:
-            errors.append(f"[{label}] --public-repo 模式下禁止携带脱离外部台账不可读的内部短编号: {m_id.group(0)}")
+            errors.append(
+                f"[{label}] --public-repo 模式下第 {line_of_match(text, m_id.start())} 行禁止携带脱离外部台账不可读的内部短编号（已隐去匹配值）"
+            )
 
     return errors
 
