@@ -42,7 +42,7 @@
 
 优先级：1. 安全与合规 → 2. §0.1 十条硬门禁（冲突取保守做法上报）→ 3. 用户当轮门禁内明确指令 → 4. 本文件其余规则 → 5. 各 Skill 细则 → 6. 速度诉求。
 
-**提方案、派任务、审代码、交付签收**四节点必查三问：① **是否偏离用户核心目标？** ② **是否过度设计？**（禁脱离真实并发量级堆砌假想限流背压防御代码、过早抽象或拆碎线性主流程；同时守住反最小化底线——真实竞态、数据丢失、鉴权越界、吞错与无限挂死属业务暗坑，不得省略）③ **是否留下业务暗坑？**（以真实端到端运行与数据作答，单测绿灯不算业务验收）。连续 **2 轮**无新证据即停改当前点、换信息源并叠加 `@.agents/skills/pua/SKILL.md`；连续 **4 轮**无进展列已排除项与剩余假设上报。
+**提方案、派任务、审代码、交付签收**四节点必查三问：① **是否偏离核心目标？** ② **是否过度设计？**（禁脱离真实并发量级堆砌假想限流背压代码、过早抽象或拆碎线性主流程；同时守住底线——真实竞态、数据丢失、鉴权越界、吞错与挂死属业务暗坑，禁省）③ **是否留下业务暗坑？**（以真实端到端运行与数据作答，单测绿灯不算业务验收）。连试 **2 轮**无新证据即停改换信息源并叠加 `@.agents/skills/pua/SKILL.md`；**4 轮**无进展列排除项与假设上报。
 
 ### 0.3 沟通汇报、拍板边界与可视子会话规范
 
@@ -82,6 +82,7 @@
 | `@.agents/skills/refactor-governance/SKILL.md` | 架构迁移、实现替换、清兼容层与淘汰旧事实源（`docs/refactor/`） |
 | `@.agents/skills/systematic-debugging/SKILL.md` | 未知根因故障复现 oracle、证据链定位与最小修复（`docs/debug/`） |
 | `@.agents/skills/code-review/SKILL.md` | 变更前对抗风审、静态审查、API/E2E 实测与增量复核（`docs/code-review/`） |
+| `@.agents/skills/eval-driven-engineering/SKILL.md` | 真实噪声题库、练习/考试隔离防泄题、对照实验与五层错因评测（`docs/code-review/evaluation/`） |
 | `@.agents/skills/git-governance/SKILL.md` | 分支/worktree claim、双端同步、公开性检查与中文四段提交说明 |
 | `@.agents/skills/release-and-ops-governance/SKILL.md` | 首次上线准备、暂存隔离、原地升级、发版门禁、影子重建与运维排障（`docs/ops/`） |
 | `@.agents/skills/multi-agent-orchestration/SKILL.md` | Herdr 可视子会话编排、落盘任务书/回执、派活面板监控与清场（`docs/dispatch/`） |
@@ -124,4 +125,4 @@
 
 - **Git 提交**：单 commit 单中心变化；提交说明按 `@.agents/skills/git-governance/SPEC.md` §9 写中文四段，脱离聊天与仓外私有路径独立可读，锁文件入库。
 - **运维与日志**：开发、部署与排障收尾按 `@.agents/skills/work-logs/SKILL.md` 记当日日志（未配忽略的公开仓与纯问答不自动写）；线上变更同步更新 `docs/ops/release-tracker.md`。
-- **体积与版本**：改 Skill 必同步递增 `SKILL.md` 与 `SPEC.md` 版本号（业务任务禁私改治理 Skill）；细则一律用反引号 `@路径` 下沉，确保本文件 `<= 14,336` 字节。
+- **体积与版本**：改 Skill 必同步递增 `SKILL.md` 与 `SPEC.md` 版本号（维护手册见 `@docs/_fragments/skill-engineering-manual.md`，业务任务禁私改治理 Skill）；细则用反引号 `@路径` 下沉，确保本文件 `<= 14,336` 字节。
