@@ -1,7 +1,7 @@
 <!--
-AI 助手初始化指南（实例化后删除本注释块）：
-1. 完整获取骨架：经 GitHub MCP 或本地 `cp -a`（保留 `.agents/`）将 `AGENTS.md`、`CLAUDE.md`、`.gitignore`、`.gitattributes`、`.agents/skills/**`、`docs/` 空壳与 `docs/_fragments/**` 完整落盘（排除模板 `README.md`），禁漏拉技能文件。初始化当轮直读 `@.agents/skills/requirements-governance/SKILL.md`；下一会话起三端原生发现 `.agents/skills/`，Claude Code 经 `CLAUDE.md` 自动加载。
-2. 实例化步骤：按 `requirements-governance` 对齐定位、职责边界、技术栈、公开形态与验收入口并写入 `docs/requirements/YYYY-MM-DD-project-kickoff.md`；用 `@docs/_fragments/project-state.template.md`、`@docs/_fragments/decision-log.template.md` 生成 `docs/decisions/{project-state,decision-log}.md`（涉部署项目用运维模板生成 `docs/ops/{ops-manual,release-tracker}.md`）；裁剪无关语言片段，替换 `{{占位符}}`，删本块并核验 UTF-8 无 BOM 且 `<= 14,336` 字节。
+初始化指南（实例化后删除本块）：
+1. 获取骨架：经 GitHub MCP 或本地 `cp -a` 将 `AGENTS.md`、`CLAUDE.md`、`.gitignore`、`.gitattributes`、`.agents/skills/**`、`docs/` 空壳与 `docs/_fragments/**` 完整落盘（排除模板 `README.md`），禁漏拉技能文件。当轮直读 `@.agents/skills/requirements-governance/SKILL.md`；下一会话起三端自动发现 `.agents/skills/`，Claude Code 经 `CLAUDE.md` 自动加载。
+2. 实例化：按 `requirements-governance` 对齐定位、边界、技术栈、公开形态与验收入口写入 `docs/requirements/YYYY-MM-DD-project-kickoff.md`；由 `@docs/_fragments/` 模板生成 `docs/decisions/{project-state,decision-log}.md`（涉部署项目上线前生成 `docs/ops/{ops-manual,release-tracker}.md`）；裁剪无关语言片段，替换 `{{占位符}}`，删本块并核验 UTF-8 无 BOM 且 `<= 14,336` 字节。
 -->
 
 # {{项目名称}} - 项目指南
@@ -49,7 +49,7 @@ AI 助手初始化指南（实例化后删除本注释块）：
 - **直白文风**：遵守 `@.agents/skills/engineering-writing-style/SKILL.md`，写普通同事直读自包含的事实，禁隐喻黑话、套话与 emoji，不署 AI 名；终端流程图统一用 ASCII。
 - **四类拍板与请示四必含**：仅**业务目标与范围、推送与发版、花真钱的调用或实测、删除或不可逆操作**须请用户拍板；其余技术细节自主完成（提问前必过 `@.agents/skills/pua/SKILL.md` 自查）。请示前必讲清：服务目标、为何属上述四类、完整背景及各选项今明实例（涉费用附估算）、推荐方案与理由。
 - **四要素汇报**：阶段进展、故障与方案对比依次写**背景 → 当前分层状态（代码测试 / 发版门禁 / 真实可用）→ 对使用者或系统的具体影响 → 下一步**；组件写全称，提交号与路径放文末备查（单点问答直答）。
-- **子会话硬规范**：派生子 Agent 调研、开发、验收或审查时，**默认禁用进程内不可见的黑盒内置 subagent 工具**；统一在 `herdr` 新开可视会话窗格并显式传 `--model <模型名>`，经落盘任务书、回执小节与派活面板监控通信，确保用户可看进度并随时介入。
+- **子会话硬规范**：派生子 Agent 调研、开发、验收或审查时，**默认禁用进程内不可见的黑盒内置 subagent 工具**；统一按 `@.agents/skills/multi-agent-orchestration/SKILL.md` 在 `herdr` 新开可视会话窗格并显式传 `--model <模型名>`，经落盘任务书、回执小节与派活面板监控通信，确保用户可看进度并随时介入。
 
 ## 1. 项目定位与职责边界
 
@@ -83,6 +83,7 @@ AI 助手初始化指南（实例化后删除本注释块）：
 | `@.agents/skills/systematic-debugging/SKILL.md` | 未知根因故障复现 oracle、证据链定位与最小修复（`docs/debug/`） |
 | `@.agents/skills/code-review/SKILL.md` | 变更前对抗风审、静态审查、API/E2E 实测与增量复核（`docs/code-review/`） |
 | `@.agents/skills/git-governance/SKILL.md` | 分支/worktree claim、双端同步、公开性检查与中文四段提交说明 |
+| `@.agents/skills/multi-agent-orchestration/SKILL.md` | Herdr 可视子会话编排、落盘任务书/回执、派活面板监控与清场（`docs/dispatch/`） |
 | `@.agents/skills/chrome-cdp/SKILL.md` | 本地 Chrome 远程调试连接、复用登录态检查与网页自动化 |
 | `@.agents/skills/work-logs/SKILL.md` | 开发、部署与运维按日北京时间日志与交接记录（`docs/work-logs/`） |
 | `@.agents/skills/deepwiki/SKILL.md` | **仅显式要求**：基于源码核实生成项目技术文档（`docs/deepwiki/`） |
