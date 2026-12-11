@@ -11,7 +11,7 @@ description: >-
 # Git 协作治理 Skill
 
 **skill_id**: `git-governance`
-**版本**: 2.2.4
+**版本**: 2.3.0
 **output_dir**: `docs/work-logs/`
 **SPEC**: [SPEC.md](./SPEC.md)
 
@@ -91,6 +91,7 @@ description: >-
 - 会话中的“用户要求”“AI 认为”“按本轮讨论”不能替代变更原因；真实业务用户、管理员、维护者或 AI Agent 是产品/权限角色时可以保留并说明语义；
 - 每句话只来自当前输入或实际证据，不补充未给出的并发、兼容、风险、文件或验证边界；
 - 路径、章节、issue、URL 与 SHA 只能补充定位；不可访问或可能失效的引用不能承担结论；
+- **产品代码仓提交四禁自检**：严禁引用未随该仓入库的仓外私有治理文档路径（如 `docs/dispatch/`、`docs/work-logs/`）、严禁只写未解释的内部单号（如 `D123`/`L45`）、严禁写入真实生产站点的记录条数/读数/姓名、严禁按会话轮次记叙修改流水账或附带 AI 署名尾注（提交前可调用 `[scripts/commit-msg-check.py](./scripts/commit-msg-check.py)` 机械校验）；
 - 存在 staged 范围、引用、breaking、revert/cherry-pick 或事实充分性歧义时，改读 SPEC §8–9。
 
 ## 7. 退出纪律

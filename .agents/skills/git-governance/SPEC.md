@@ -1,6 +1,6 @@
 # Git 协作治理规范
 
-**版本**: 2.2.4
+**版本**: 2.3.0
 **适用范围**: Git 仓库边界、remote 与认证、分支/worktree 生命周期、分支同步、提交、提交信息、push、异常恢复和结果验证
 
 **加载契约**: `SKILL.md` 是触发与路由层；本文件是细则层。触发后先用内容搜索工具匹配 `^## `，定位章节起止，只读 `SKILL.md` 场景矩阵命中的行段；项目根、Git 根或事实来源不明确时才补读 §1–2。禁止从文件开头顺序翻页到目标章节，也不要默认把完整 SPEC 加入上下文。任务范围扩大时再补读，执行 Git 写操作后按需加载 §14 的对应退出门禁。本文件仍是细则唯一事实源，选择性加载不允许凭记忆补齐未读规则。运行时发现适配器只能包含同一 `name/description` 和 canonical Skill 路径，不得复制流程；提交前机械检查 adapter 与 canonical description 一致。
@@ -75,7 +75,7 @@ Remote URL 可能已经含有 userinfo、token 或敏感查询参数，禁止直
 4. 分别统计 `git remote get-url --all <remote>` 与 `git remote get-url --push --all <remote>` 的结果数量；
 5. 没有可用的本地脱敏器时，由用户本地检查并只提供协议、host、path 和数量，Agent 不读取 raw URL。
 
-日常 fetch/push remote 必须恰好有一个有效 fetch 目标和一个有效 push 目标，并且二者是同一仓库。`upstream` 即使 Git 能推送，也按角色禁止 push。多个 URL 或 pushurl 会导致 Git 多目标 push 或只从首个 URL fetch；发现时停止并拆为分别命名、分别授权的 remote。
+日常 fetch/push remote 必须恰好有一个有效 fetch 目标和一个有效 push 目标，并且二者是同一仓库。`upstream` 即使 Git 能推送，也按角色禁止 push；基于开源项目做私有或二次开发时，初始化阶段必须将上游原作者仓库改名为 `upstream`（或移除 push URL），防止误向原作者仓库推送内部补丁。同时在同时维护公开 GitHub 与企业私有平台（如 Codeup / GitLab）的机器上，首次在仓库创建提交前必须核对 `git config user.name` 与 `user.email` 符合该仓库身份边界，禁止Agent擅改 `--global` 配置。多个 URL 或 pushurl 会导致 Git 多目标 push 或只从首个 URL fetch；发现时停止并拆为分别命名、分别授权的 remote。
 
 修改已有 remote 时必须使用真实名称：
 
@@ -160,6 +160,8 @@ git log --left-right --graph --oneline refs/remotes/<remote>/<branch>...HEAD
 ```
 
 `ls-remote` 必须恰好返回一条 `refs/heads/<branch>`；不存在时停止并按“新建远端 branch”单独取得授权，不能使用可能 stale 的 tracking ref 猜测。`rev-list` 左值是 remote-only，右值是 local-only，报告时写明顺序。
+
+跨多台开发机或跨 WSL / Windows / 远端服务器协同同一分支前，必须先对齐**双端环境指纹**（`pwd -P`、`git rev-parse HEAD`、`git status -sb` 与 `git ls-remote <remote> refs/heads/<branch>`），严禁把另一台机器尚未推送的本地提交当成远端已存在事实；跨操作系统出现全文件改动假象时，先用 `git diff --ignore-cr-at-eol` 排查 CRLF 行尾差异，禁止把纯行尾变化与业务代码混入同一提交；判断文件是否受版本控制必须以 `git ls-files` 为准（已被跟踪的文件不受后续新增 `.gitignore` 规则影响）。
 
 ### 5.2 状态矩阵
 
@@ -523,6 +525,8 @@ fix(cache): 过期条目不再命中读取请求
 - message 引用的 repo-relative 路径在目标 tree 中可追踪，或已明确为可从指定 parent/source commit 定位的旧路径；
 - 没有空段或只写“见 diff、已完成、已验证、无”。
 
+仓库内置零依赖校验脚本 `.agents/skills/git-governance/scripts/commit-msg-check.py`（支持 `--file` 草稿检查、`<rev_range>` 历史批量检查与 `--public-repo` 公开产品仓四禁检查），建议在 `git commit -F` 前或验收多提交分支时固定运行，确保退出码为 0 且零 AI 署名尾注。
+
 检测命中后人工确认；合法 API 名和安全文档不能因关键词被直接删除。
 
 #### 9.9.2 不能只靠机器判断的项
@@ -790,6 +794,7 @@ git ls-remote --exit-code --refs <remote> refs/heads/<branch>
 
 | 版本 | 变更 |
 |---|---|
+| 2.3.0 | 新增产品代码仓提交四禁自检清单与跨项目通用检查脚本 `scripts/commit-msg-check.py`（拦截缺段、空洞占位、AI 署名尾注及公开仓引用私有未入库路径）；补充跨机器双端环境指纹对齐、跨 OS `--ignore-cr-at-eol` 行尾排查、`git ls-files` 受控真值核对、开源二次开发切离上游 `origin` 及公私多平台本地提交身份核对 |
 | 2.2.4 | 将根 `AGENTS.md` 中的仓库公开性形态表、四档公开性分类表、测试治理分级表、`.gitignore` 跟踪纪律与误提交应急流程统一收归 §9.6.3–§9.6.5 单一事实源维护 |
 | 2.2.3 | §8.3 增加开发子进程成组变更的提交系列门禁：主 Agent 从同一 baseline 按中心变化逐项组装，每个 commit 执行编译与全部测试，系列末尾统一审查和业务验收，并用一份决定记录关联全部 OID |
 | 2.2.2 | §9.3 增加验证段真实正反例：明确叙述者为提交者本人，历史改写的取证过程按 §13 记入决策日志；给出有当期记录与仅有原提交记录两个合法形态 |

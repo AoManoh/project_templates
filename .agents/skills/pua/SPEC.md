@@ -1,125 +1,37 @@
-# PUA Skill 规范
+# 工程主动性与反原地打转激励规范
 
-**版本**: 1.3.0
-**适用范围**: 项目级共享激励技能，面向所有需要提升主动性、执行强度、失败恢复、证据验证和反偷懒能力的任务场景
-
----
-
-## 1. 目标
-
-本规范用于约束 `.agents/skills/pua/` 在当前模板仓库中的定位、边界和更新方式。
-
-为什么：`pua` 属于行为型 Overlay Skill，不是产出型治理器。如果不提前说明 owner 边界，就很容易和现有的治理 Skill 混成第二套流程；如果弱化其压力机制，又会失去它提升 AI power effort 的核心价值。
+**版本**: 2.0.0
+**适用范围**: 项目级共享高能动性行为叠加规范（`output_dir = N/A`），面向开发、调试、重构、审查、运维与 Git 全场景的主动取证、反推诿、反原地打转与完成前证据闭环
 
 ---
 
-## 2. 本地定位
+## 1. 设计目标与去黑话原则
 
-### 2.1 为什么放在 `.agents/skills/pua/`
+`pua` 是行为型 Overlay Skill，不生成独立目录下的业务文档，不抢占主治理 Skill（如 `development-governance`、`systematic-debugging`、`code-review`、`release-and-ops-governance`、`git-governance`）的 owner 与进出门禁。
 
-因为在当前 `project_templates` 体系里：
+### 1.1 为什么要彻底去除互联网大厂黑话与表情符号
+大模型对当前上下文窗口内已有文本具有极强的风格模仿本能。早期版本在技能文件中放置绩效分数代号、十家公司管理黑话与彩色圆点表情符号，会导致两个负面后果：
+1. **语料传染污染**：模型激活本技能后，无意识地将“底层逻辑、抓手、闭环、3.25”带入面向用户的正式汇报、提交信息与技术文档中，破坏 `@.agents/skills/engineering-writing-style/SKILL.md` 的直白工程文风；
+2. **表演替代行动**：模型在回复开头打印一段情绪扮演标签后，工具调用层依旧重复上一轮失败命令，并未真正切换排查路径。
 
-1. `.agents/skills/` 才是项目级 AI 能力 owner。
-2. `AGENTS.md` 通过 Skill 注册表和发现机制注册 `.agents/skills/*`。
-3. 任何项目级共享 AI 能力，都应优先并入 `.agents/skills/`，而不是另起第二套平行目录。
-
-### 2.2 为什么 `output_dir = N/A`
-
-`pua` 不是文档产出器，也不是审查报告生成器。
-
-它的作用是改变 AI 的行为方式，而不是强制生成文件。
-
-因此：
-
-- `SKILL.md` 中的 `output_dir` 定义为 `N/A`
-- `AGENTS.md` 需要允许行为型 Skill 使用 `N/A`
+因此 2.0.0 起遵循**“去黑话、去表演、留高压、硬熔断”**原则：删除全部企业黑话与表情符号，将执行压力全部锚定在**可机械核查的五项前置自查、同轮三步延伸闭环和连续无新证据强制换轨动作**上。
 
 ---
 
-## 3. 与现有 Skill 的关系
+## 2. 存放位置与协同边界
 
-### 3.1 不替代谁
-
-`pua` 不替代：
-
-- `development-governance`
-- `systematic-debugging`
-- `code-review`
-- `codex-orchestration`
-- `git-governance`
-- `requirements-governance`
-
-### 3.2 真正职责
-
-`pua` 只负责：
-
-1. 让 AI 不轻易放弃
-2. 让 AI 在提问前先自行排查
-3. 让 AI 在失败后切换本质不同方案
-4. 让 AI 在宣称完成前提供验证证据
-5. 让 AI 在任务开始时主动评估主治理 Skill 与行为型 Overlay
-6. 让 AI 在规则已经裁决时避免把执行责任退回给用户
-7. 让 AI 通过强情绪话术、压力升级和失败模式识别维持高 power effort
+1. **单一正本位置**：固定维护于 `.agents/skills/pua/`，供 Codex CLI、Devin CLI 与 Antigravity CLI 原生自动发现，并通过 `AGENTS.md` §0.2/§0.3/§3 引用。
+2. **与主治理 Skill 的协同**：
+   - 叠加在 `requirements-governance` 上：强制先查清仓库与外部可查事实再向用户提业务问题，不替代用户业务裁决权；
+   - 叠加在 `development-governance` / `refactor-governance` 上：杜绝半截交差与“留待后续清理”借口，强制同轮扫查同类问题并跑完实包/残留验证；
+   - 叠加在 `systematic-debugging` 上：与“连改 2 轮无效强制停写转只读正反样本对照”联动，用 L1–L4 换轨熔断阻止盲目试错；
+   - 叠加在 `code-review` / `release-and-ops-governance` / `git-governance` 上：强化“无当轮一手证据绝不宣称通过”，严禁越过用户发布与高危授权。
 
 ---
 
-## 4. 上游来源
-
-本地化来源：
-
-- 项目：`tanweai/pua`
-- README：`https://github.com/tanweai/pua/blob/main/README.zh-CN.md#openai-codex-cli`
-- Codex 安装说明：`https://raw.githubusercontent.com/tanweai/pua/main/.codex/INSTALL.md`
-- 上游 Codex Skill 文件：`https://raw.githubusercontent.com/tanweai/pua/main/codex/pua/SKILL.md`
-
----
-
-## 5. 本地化原则
-
-本地化时遵循以下原则：
-
-1. **owner 单一正本**：统一收纳在 `.agents/skills/`，不维护第二套平行技能目录。
-2. **压力机制不弱化**：强情绪话术、压力升级、失败模式选择器、能动性鞭策和完成前证据压力属于核心机制，不能删成普通提醒或弱化为无约束建议。
-3. **允许降敏但不去势**：可以根据项目公开性、表达风格和安全边界重写具体措辞，但必须保留其让 AI 主动切换方法论、搜索证据、读取源码和执行验证的强制效果。
-4. **只对 AI 自身施压**：强情绪话术只能用于 AI 自我驱动、自我纠偏和提升执行强度，不得羞辱用户、开发者或第三方，不得把压力转嫁给用户。
-5. **主动不等于越权**：不得为了“主动”跳过事实确认、测试验证、权限边界、公开性自检、安全限制或用户明确授权。
-6. **正文可裁剪但语义不反转**：允许按当前仓库风格重写为本地 `SKILL.md`，但核心行为不能弱化成“可选建议”。
-7. **细则写到 `SPEC.md`**：上游来源、同步方式、owner 边界放这里，不塞回 `AGENTS.md`。
-
----
-
-## 6. 手工更新方式
-
-当前仓库不建议为此引入额外脚本。
-
-建议的人工同步方式：
-
-1. 阅读上游 `codex/pua/SKILL.md`
-2. 对照当前本地 `.agents/skills/pua/SKILL.md`
-3. 只同步真正需要的触发条件、强制行为、强情绪话术、压力升级和核心方法论
-4. 若有重要结构变化，在本文件追加版本记录
-
----
-
-## 7. 验收标准
-
-并入当前模板仓库后，应满足：
-
-1. `.agents/skills/pua/SKILL.md` 存在
-2. `.agents/skills/pua/SPEC.md` 存在
-3. `AGENTS.md` 根目录结构中出现 `.agents/skills/pua/`
-4. `AGENTS.md` Skill 注册表中出现 `pua`
-5. `AGENTS.md` 明确允许 `output_dir = N/A` 的行为型 Skill
-6. `AGENTS.md` 明确主治理 Skill 与行为型 Overlay Skill 的调度关系
-7. `.agents/skills/pua/SKILL.md` 包含 `PUA-DIAGNOSIS`、压力升级、失败模式识别、能动性等级和安全边界
-8. `.agents/skills/pua/SKILL.md` §3.7 直接携带大厂味话术库、失败模式→味映射与自动选择机制，不再依赖外部片段
-
----
-
-## 8. 版本历史
+## 3. 版本历史
 
 | 版本 | 变更 |
-|------|------|
-| 1.3.0 | 大厂味话术库 / 失败模式→味映射 / 能动性量化锚点（3.25、3.75）/ 自动选择机制直接并入 SKILL.md §3.4 与 §3.7，对齐上游 `tanweai/pua` 单文件结构；移除独立片段 `docs/_fragments/pua-emotional-pack.md` |
-
-1.3.0 之前的演进记录见 Git 提交历史。
+|---|---|
+| 2.0.0 | 补齐标准 Overlay YAML frontmatter；彻底清除原 §3.4/§3.7 中的绩效分数代号、互联网公司黑话库与全部 emoji 表情符号，从源头根除上下文语料模仿污染；重构为专治“推一下才动一下”的提问前五项强制自查闸门、单点修完同轮延伸三步闭环、反教条伪阻断规则，以及专治“同一错误处原地打转”的 L1-L4 无新证据强制换轨熔断阶梯 |
+| 1.3.0 | 早期基于上游 `tanweai/pua` 本地化的单文件结构（含企业话术映射，已于 2.0.0 净化重写） |
