@@ -1,7 +1,7 @@
 <!--
 初始化指南（实例化后删除本块）：
 1. 获取骨架：经 GitHub MCP 或本地 `cp -a` 将 `AGENTS.md`、`CLAUDE.md`、`.gitignore`、`.gitattributes`、`.agents/skills/**`、`docs/` 空壳与 `docs/_fragments/**` 完整落盘（排除模板 `README.md`），禁漏拉技能文件。当轮直读 `@.agents/skills/requirements-governance/SKILL.md`；下一会话起三端自动发现 `.agents/skills/`，Claude Code 经 `CLAUDE.md` 自动加载。
-2. 实例化：按 `requirements-governance` 对齐定位、边界、技术栈、公开形态与验收入口写入 `docs/requirements/YYYY-MM-DD-project-kickoff.md`；由 `@docs/_fragments/` 模板生成 `docs/decisions/{project-state,decision-log}.md`（涉部署项目上线前生成 `docs/ops/{ops-manual,release-tracker}.md`）；裁剪无关语言片段，替换 `{{占位符}}`，删本块并核验 UTF-8 无 BOM 且 `<= 14,336` 字节。
+2. 实例化：按 `requirements-governance` 对齐定位、边界、技术栈、公开形态与验收入口写入 `docs/requirements/YYYY-MM-DD-project-kickoff.md`；由 `@docs/_fragments/` 模板生成 `docs/decisions/{project-state,decision-log}.md`（涉部署项目上线前由 `@docs/_fragments/ops-manual.template.md` 与 `@docs/_fragments/release-tracker.template.md` 生成 `docs/ops/{ops-manual,release-tracker}.md`）；裁剪无关语言片段，替换 `{{占位符}}`，删本块并核验 UTF-8 无 BOM 且 `<= 14,336` 字节。
 -->
 
 # {{项目名称}} - 项目指南
@@ -83,6 +83,7 @@
 | `@.agents/skills/systematic-debugging/SKILL.md` | 未知根因故障复现 oracle、证据链定位与最小修复（`docs/debug/`） |
 | `@.agents/skills/code-review/SKILL.md` | 变更前对抗风审、静态审查、API/E2E 实测与增量复核（`docs/code-review/`） |
 | `@.agents/skills/git-governance/SKILL.md` | 分支/worktree claim、双端同步、公开性检查与中文四段提交说明 |
+| `@.agents/skills/release-and-ops-governance/SKILL.md` | 首次上线准备、暂存隔离、原地升级、发版门禁、影子重建与运维排障（`docs/ops/`） |
 | `@.agents/skills/multi-agent-orchestration/SKILL.md` | Herdr 可视子会话编排、落盘任务书/回执、派活面板监控与清场（`docs/dispatch/`） |
 | `@.agents/skills/chrome-cdp/SKILL.md` | 本地 Chrome 远程调试连接、复用登录态检查与网页自动化 |
 | `@.agents/skills/work-logs/SKILL.md` | 开发、部署与运维按日北京时间日志与交接记录（`docs/work-logs/`） |
