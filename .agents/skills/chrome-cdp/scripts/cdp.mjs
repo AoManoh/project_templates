@@ -28,10 +28,10 @@ const rawEndpointRetries = Number(process.env.CDP_ENDPOINT_RETRIES ?? 2);
 const ENDPOINT_RETRIES = Number.isInteger(rawEndpointRetries) && rawEndpointRetries > 0
   ? rawEndpointRetries
   : 2;
-const rawAttachApprovalTimeout = Number(process.env.CDP_ATTACH_APPROVAL_TIMEOUT_MS ?? 60000);
+const rawAttachApprovalTimeout = Number(process.env.CDP_ATTACH_APPROVAL_TIMEOUT_MS ?? 75000);
 const ATTACH_APPROVAL_TIMEOUT = Number.isFinite(rawAttachApprovalTimeout) && rawAttachApprovalTimeout > 0
   ? rawAttachApprovalTimeout
-  : 60000;
+  : 75000;
 const DEFAULT_APPROVAL_COOLDOWN = 30000;
 const rawApprovalCooldown = Number(process.env.CDP_APPROVAL_COOLDOWN_MS ?? DEFAULT_APPROVAL_COOLDOWN);
 const APPROVAL_COOLDOWN = Number.isFinite(rawApprovalCooldown) && rawApprovalCooldown >= 0
@@ -39,17 +39,17 @@ const APPROVAL_COOLDOWN = Number.isFinite(rawApprovalCooldown) && rawApprovalCoo
   : DEFAULT_APPROVAL_COOLDOWN;
 const PENDING_GRACE_MS = 1000;
 const BROWSER_PROBE_PENDING_TTL = ENDPOINT_TIMEOUT + PENDING_GRACE_MS;
-const BROWSER_CONNECT_PENDING_TTL = CONNECT_TIMEOUT + TIMEOUT + PENDING_GRACE_MS;
+const BROWSER_CONNECT_PENDING_TTL = CONNECT_TIMEOUT + ATTACH_APPROVAL_TIMEOUT + PENDING_GRACE_MS;
 const DEFAULT_IDLE_TIMEOUT = 0;
 const rawIdleTimeout = Number(process.env.CDP_IDLE_TIMEOUT_MS ?? DEFAULT_IDLE_TIMEOUT);
 const IDLE_TIMEOUT = Number.isFinite(rawIdleTimeout) && rawIdleTimeout >= 0
   ? rawIdleTimeout
   : DEFAULT_IDLE_TIMEOUT;
 const DAEMON_CONNECT_DELAY = 300;
-const rawDaemonConnectTimeout = Number(process.env.CDP_DAEMON_CONNECT_TIMEOUT_MS ?? Math.max(80000, CONNECT_TIMEOUT + ATTACH_APPROVAL_TIMEOUT + 5000));
+const rawDaemonConnectTimeout = Number(process.env.CDP_DAEMON_CONNECT_TIMEOUT_MS ?? Math.max(95000, CONNECT_TIMEOUT + ATTACH_APPROVAL_TIMEOUT + 5000));
 const DAEMON_CONNECT_TIMEOUT = Number.isFinite(rawDaemonConnectTimeout) && rawDaemonConnectTimeout > 0
   ? rawDaemonConnectTimeout
-  : Math.max(80000, CONNECT_TIMEOUT + ATTACH_APPROVAL_TIMEOUT + 5000);
+  : Math.max(95000, CONNECT_TIMEOUT + ATTACH_APPROVAL_TIMEOUT + 5000);
 const TARGET_ATTACH_PENDING_TTL = DAEMON_CONNECT_TIMEOUT + PENDING_GRACE_MS;
 const DAEMON_CONNECT_RETRIES = Math.ceil(DAEMON_CONNECT_TIMEOUT / DAEMON_CONNECT_DELAY);
 const MIN_TARGET_PREFIX_LEN = 8;
@@ -1302,7 +1302,8 @@ class CDP {
     });
   }
 
-  send(method, params = {}, sessionId, timeoutMs = TIMEOUT) {
+  send(method, params = {}, sessionId, timeoutMs) {
+    const effectiveTimeout = timeoutMs ?? ((!this.#handshakeConfirmed && this.#approvalScope) ? ATTACH_APPROVAL_TIMEOUT : TIMEOUT);
     const id = ++this.#id;
     return new Promise((resolve, reject) => {
       this.#pending.set(id, { resolve, reject });
@@ -1321,7 +1322,7 @@ class CDP {
           }
           reject(new Error(`Timeout: ${method}`));
         }
-      }, timeoutMs);
+      }, effectiveTimeout);
     });
   }
 

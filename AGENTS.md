@@ -78,7 +78,7 @@
 | `@.agents/skills/requirements-governance/SKILL.md` | 新项目启动入口；业务范围、验收与风险取舍对齐（`docs/requirements/`） |
 | `@.agents/skills/search-planning/SKILL.md` | 多步跨源调研规划；单点外部事实直查不触发（`docs/references/`） |
 | `@.agents/skills/openace-mcp/SKILL.md` | 本地源码与决策文档语义检索先行（命中线索必读磁盘原文件） |
-| `@.agents/skills/development-governance/SKILL.md` | 中高风险开发闭环：基线、试点、实包验真与文档同步（`docs/development/`） |
+| `@.agents/skills/development-governance/SKILL.md` | 中高风险开发全流程：基线、试点、实包验真与文档同步（`docs/development/`） |
 | `@.agents/skills/refactor-governance/SKILL.md` | 架构迁移、实现替换、清兼容层与淘汰旧事实源（`docs/refactor/`） |
 | `@.agents/skills/systematic-debugging/SKILL.md` | 未知根因故障复现 oracle、证据链定位与最小修复（`docs/debug/`） |
 | `@.agents/skills/code-review/SKILL.md` | 变更前对抗风审、静态审查、API/E2E 实测与增量复核（`docs/code-review/`） |
@@ -88,6 +88,7 @@
 | `@.agents/skills/multi-agent-orchestration/SKILL.md` | Herdr 可视子会话编排、落盘任务书/回执、派活面板监控与清场（`docs/dispatch/`） |
 | `@.agents/skills/chrome-cdp/SKILL.md` | 本地 Chrome 远程调试连接、复用登录态检查与网页自动化 |
 | `@.agents/skills/work-logs/SKILL.md` | 开发、部署与运维按日北京时间日志与交接记录（`docs/work-logs/`） |
+| `@.agents/skills/knowledge-sedimentation/SKILL.md` | **仅显式要求**：先搜后写按主题树维护公开可读技术文章与证据边车（`docs/经验沉淀/`） |
 | `@.agents/skills/deepwiki/SKILL.md` | **仅显式要求**：基于源码核实生成项目技术文档（`docs/deepwiki/`） |
 | `@.agents/skills/codex-orchestration/SKILL.md` | **仅显式要求**：Codex CLI 非交互执行与归档（`docs/codex/`） |
 | `@.devin/skills/devin-subprocess-governance/SKILL.md` | **仅显式要求**：Devin ACP 批量推理、`devin -p` 作业与会话回收 |
@@ -118,7 +119,7 @@
 | 等级 | 判定标准 | 强制执行路径 |
 |---|---|---|
 | **小** | 单文件局部修复；不增接口/配置/脚本/事实源；不触并发、资源、安全与一致性 | 读一手事实源直修，跑验证，同步注释与测试并自审 |
-| **中** | 跨文件改动；新增命令/接口/配置/脚本；需同步文档、测试或调用方 | 说明影响面、不变式与验证方式，按 `@.agents/skills/development-governance/SKILL.md` 闭环 |
+| **中** | 跨文件改动；新增命令/接口/配置/脚本；需同步文档、测试或调用方 | 说明影响面、不变式与验证方式，按 `@.agents/skills/development-governance/SKILL.md` 执行并留证 |
 | **高** | 架构迁移、兼容层、身份/权限/写操作、并发资源边界、生产部署与数据变更、破坏兼容 | 先给方案/代价/风险/回退等用户批准；按迁移或运维门禁执行，并在 Herdr 可视窗格派异构模型按 `@.agents/skills/code-review/SKILL.md` 审查 |
 
 ## 7. 提交、运维留档与体积护栏

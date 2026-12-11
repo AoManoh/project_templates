@@ -1,12 +1,12 @@
 ---
 name: chrome-cdp
-description: Stable local Chrome remote-debugging skill over raw Node.js WebSocket/CDP. Use for local browser inspection, screenshots, page interaction, existing Chrome shared sessions, isolated Chrome instances, DevToolsActivePort direct WebSocket discovery, bare-port /json/version validation, and target-level daemon reuse. When the user asks to handshake, connect, inspect, or operate a local browser, default to shared-session over an already-open headed browser/profile. Use isolated, new incognito, or headless instances only when the user explicitly asks Codex to create a dedicated browser instance.
+description: Stable local Chrome remote-debugging skill over raw Node.js WebSocket/CDP. Use for local browser inspection, screenshots, page interaction, existing Chrome shared sessions, isolated Chrome instances, DevToolsActivePort direct WebSocket discovery, bare-port /json/version validation, and target-level daemon reuse. When the user asks to handshake, connect, inspect, or operate a local browser, default to shared-session over an already-open headed browser/profile. Use isolated, new incognito, or headless instances only when the user explicitly asks the AI agent to create a dedicated browser instance.
 ---
 
 # Chrome CDP
 
 **skill_id**: `chrome-cdp`
-**版本**: 1.0.0
+**版本**: 1.1.0
 **output_dir**: `N/A` (runtime artifacts like screenshots/HTML/network logs go to caller-specified paths, not a governance docs dir)
 
 Raw Chrome DevTools Protocol CLI. Connect directly over Node.js WebSocket, keep per-tab sessions alive, and control local Chromium browsers without Puppeteer or Playwright.
@@ -47,7 +47,7 @@ Shared-session approval rule: run CDP handshake commands sequentially, never in 
 
 - Default Do: if the user says `CDP`, `handshake`, `connect browser`, `inspect local browser`, `current window`, `existing login state`, or similar, use shared-session mode and search for an already-open headed local browser/profile.
 - Default Not Do: do not launch an isolated browser, Playwright, Puppeteer, or a new headless window as fallback for shared-session failure.
-- Explicit Create Only: use isolated-instance mode only when the user clearly asks Codex to create a new dedicated browser instance, for example "create a local incognito browser with CDP" or "start an isolated browser for unattended testing".
+- Explicit Create Only: use isolated-instance mode only when the user clearly asks the AI agent to create a new dedicated browser instance, for example "create a local incognito browser with CDP" or "start an isolated browser for unattended testing".
 - Use isolated-instance mode only when the user explicitly allows a dedicated browser instance for unattended AI work, multi-agent work, or repeatable tests.
 - Use `doctor` before claiming anything about the browser state. If multiple endpoint candidates exist, `doctor` must list them and stop before WebSocket probing. If Chrome processes exist but no CDP endpoint validates, report that distinction exactly.
 - `CDP_PORT_FILE` and `CDP_WS_URL` are direct WebSocket bindings. Do not probe `/json/version` first for either path.
@@ -91,6 +91,11 @@ export CDP_INSTANCE_NAME='shared-main'
 node .agents/skills/chrome-cdp/scripts/cdp.mjs list
 node .agents/skills/chrome-cdp/scripts/cdp.mjs attach <target>
 ```
+
+## Pre-Write Safety & Human-Only Boundaries
+
+- **Account Ownership Check Before Mutation**: In `shared-session` mode, before clicking submit/publish/delete buttons, posting forms, or mutating remote state, inspect the active page (`snap` or read-only `eval`) to confirm the currently logged-in account / workspace / tenant matches the target authorized by the user. If ambiguous or mismatched, stop and ask the user.
+- **Human-Only Gates (Never Bypass)**: Never attempt to solve, click through, wait out, or script around CAPTCHAs / anti-bot challenges (e.g., Cloudflare Turnstile, reCAPTCHA, hCaptcha), SMS/2FA verification codes, KYC real-name checks, or real-money payment confirmation screens. Stop immediately and ask the user to complete the step directly in the visible Chrome window.
 
 ## Command Groups
 

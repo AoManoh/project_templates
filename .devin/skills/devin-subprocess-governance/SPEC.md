@@ -1,6 +1,6 @@
 # Devin 子进程治理规范
 
-**版本**: 1.0.0
+**版本**: 1.0.1
 **适用范围**: Devin CLI 3000.10.27 下的 ACP 批量推理、`devin -p` 开发作业、Prompt Prefix Cache 观测、session 归属与显式回收
 
 ## 1. Owner 与模式选择
@@ -13,7 +13,7 @@
 | 读取仓库、修改文件或运行命令的一项开发作业 | `development-job` |
 | 不同角色、判据、模型或输出契约 | 分开运行，不共享 ACP 链 |
 | 多个不同开发作业 | 每项作业独立调用 `development-job`，可在不同 worktree 并发 |
-| 用户未明确授权 Devin 子进程和模型费用 | 不运行 |
+| 用户未明确授权 Devin 子进程和模型费用 | 不运行（交互式可视多会话协作统一走 `@.agents/skills/multi-agent-orchestration/SKILL.md`） |
 
 `batch-inference` 的 ask 链降低对话次数；`development-job` 的并发作业保持隔离。每次 `development-job` 调用占用一次 `devin -p` 对话，主 Agent 在并发启动前必须列出作业数并核对用户批准的总对话上限。两种模式都通过稳定公共前缀争取供应商 Prompt Prefix Cache，但不得为了缓存把不同作业合并成一个上下文。
 
@@ -100,7 +100,7 @@ python3 .devin/skills/devin-subprocess-governance/scripts/devin_acp_batch.py run
 6. ACP 协议错误或超时允许把当前批次放回队列，在新 session 中重做一次；重试会占用新的对话预算。
 7. 模型没有调用 ask 而提前结束时，链尾文本只处理当前批次；剩余批次由新 session 处理，不在原 session 发送第二个 prompt。
 
-预计对话数按当前队列、并发 worker、每会话轮数和每轮条目数计算。上下文提前达到上限或协议重试可能增加实际对话数，因此运行时上限以实际计数为准。
+预计对话数按当前队列、并发 worker、每会话轮数和每轮条目数计算。上下文提前达到上限或协议重试可能增加实际对话数，因此运行时上限以实际计数为准。设置 `--session-max-context-tokens` 时必须低于目标模型的超长上下文高倍率计费阶梯阈值（如 200K/272K tokens 安全线内），避免续答链膨胀越过计费断崖。
 
 ## 5. ACP 输出校验
 
@@ -270,3 +270,10 @@ devin skills show devin-subprocess-governance
 ## 13. 版本边界
 
 本实现以 Devin CLI 3000.10.27 和 2026-09-15 至 2026-09-16 的本机 ACP/WindsurfGate 观测为当前事实。升级 Devin CLI 后，首次真实运行前必须重新执行本地协议测试和小规模对话计量，不把旧阈值直接外推为新版本事实。
+
+## 14. 版本历史
+
+| 版本 | 日期 | 变更说明 |
+|------|------|----------|
+| 1.0.0 | 2026-09-16 | 初始版本，定义 `devin acp` 批量续答链、`devin -p` 隔离开发作业、公共前缀哈希、用量对账与定向回收契约 |
+| 1.0.1 | 2026-12-11 | 明确与 `multi-agent-orchestration`（Herdr 可视子会话）的路由边界；补充 `--session-max-context-tokens` 防超长上下文高倍率计费阶梯断崖说明 |

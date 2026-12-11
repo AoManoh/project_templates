@@ -1,7 +1,15 @@
+---
+name: codex-orchestration
+description: >-
+  仅在用户显式要求使用 Codex CLI 非交互批处理执行（codex exec、resume、超时恢复、reconnect 排查或执行归档）
+  时使用；日常交互式可视多会话并行派活请改用 multi-agent-orchestration（Herdr 窗格 + 派活面板）。
+  统一 Prompt 落盘传入、显式模型锁定、日志保存与失败归档方式（产物目录 docs/codex/）。开始前须读取同目录 SPEC.md。
+---
+
 # Codex 执行编排 Skill
 
 **skill_id**: `codex-orchestration`
-**版本**: 1.0.0
+**版本**: 1.1.0
 **output_dir**: `docs/codex/`
 
 ---
@@ -34,7 +42,10 @@
 
 规范标准详见：[SPEC.md](./SPEC.md)
 
-治理分层说明：本 Skill 是可选的 Codex CLI 执行提供器，不参与默认 code review 主链；参数与失败处置细则只在本 Skill 与 `SPEC.md` 维护，避免双写漂移。
+治理分层说明：
+- 本 Skill 是**仅显式触发**的 Codex CLI 非交互批处理执行提供器（`codex exec`），不参与默认 code review 主链。
+- 若需在用户可见终端中启动可随时监看进度与介入的子会话（开发、验收、独立审查或调研），必须走 `@.agents/skills/multi-agent-orchestration/SKILL.md`（Herdr 可视窗格 + 派活面板），不得用后台非交互 `codex exec` 替代可视子会话。
+- 参数与失败处置细则只在本 Skill 与 `SPEC.md` 维护，避免双写漂移。
 
 ---
 
@@ -42,7 +53,8 @@
 
 | 行为 | 时机 |
 |------|------|
-| Prompt 必须落盘并通过 stdin 传入 | 调用 `codex exec` 前 |
+| Prompt 必须落盘并通过 stdin 传入，且明确禁止被调子进程递归派生下级 subagent | 调用 `codex exec` 前 |
+| 用户已指定模型时必须显式传 `--model <model>`；配额耗尽或模型不可用时直接失败上报，严禁静默降级到低规格模型 | 调用 `codex exec` 前 |
 | 写入 raw、failure 或其他 Codex 产物前，必须先确认项目根为当前 `AGENTS.md` 所在目录；所有相对路径相对该目录解析 | 调用前 |
 | 原始输出与失败记录必须分目录落盘 | 调用过程中 |
 | 必须校验退出码与输出文件非空 | 调用后 |
@@ -136,8 +148,8 @@ bash .agents/skills/codex-orchestration/scripts/run_codex_exec.sh \
 
 | 角色 | 职责 |
 |------|------|
-| 调度 Agent（Kiro） | 生成 Prompt、发起调用、轮询日志、决定降级 |
-| 执行 Agent（Codex） | 读取仓库、完成分析、输出结论 |
-| 归档 Agent（可选） | 汇总 raw/failure 到最终报告 |
+| 调度主会话 | 生成 Prompt（声明禁止递归派生子代理与禁止越权提交）、显式锁定模型、发起调用或降级接管 |
+| 执行子进程（`codex exec`） | 在限定沙箱或独立 worktree 内读取仓库、完成单轮非交互分析并输出结论 |
+| 归档与裁决（主会话） | 读取真实文件与 raw/failure 证据做核实，不盲信子进程文本摘要 |
 
-建议串联：`调度 -> 执行 -> 归档`，避免把执行与归档耦合在同一个长任务中。
+建议串联：`调度 -> 非交互执行 -> 主会话核实归档`；凡需多轮交互、进度可视或多人协同派活的任务，统一改走 `@.agents/skills/multi-agent-orchestration/SKILL.md`。

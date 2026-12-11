@@ -1,7 +1,7 @@
 # Codex 执行编排规范
 
-**版本**: 1.0.0
-**适用范围**: 需要跨项目复用 Codex CLI 调用流程的团队
+**版本**: 1.1.0
+**适用范围**: 用户显式要求跨项目复用 Codex CLI 非交互批处理（`codex exec`）调用流程的场景
 
 ---
 
@@ -13,7 +13,7 @@
 2. 可追溯：原始输出与失败证据可回查。
 3. 可恢复：失败后可继续（`resume`）或有明确降级路径。
 
-文档治理约束：`AGENTS.md` 仅保留 Skill 注册入口，命令参数和失败处置细则以本规范为准。
+文档治理约束：`AGENTS.md` 仅保留 Skill 注册入口，命令参数和失败处置细则以本规范为准。交互式可视子会话统一由 `@.agents/skills/multi-agent-orchestration/SKILL.md`（Herdr 窗格 + 派活面板）管辖，不由本规范覆盖。
 
 ---
 
@@ -33,6 +33,8 @@
 | `proxy_url` | string | 可选，显式代理地址（如 `http://127.0.0.1:7899`） |
 | `proxy_port` | int | 可选，代理端口快捷参数，内部转换为 `proxy_url` |
 | `proxy_no` | string | 可选，`no_proxy` 覆盖值 |
+| `model` | string | 用户或项目路由表指定模型时必填；模型不可用或额度不足时必须报错停止，禁止静默换用低档模型 |
+| `sandbox` | string | 默认 `read-only`；写任务须由主会话按 `git-governance` 分配独立 worktree 后显式指定，且 Prompt 须声明禁止递归派生子代理与禁止 `git commit/push` |
 
 ### 2.2 输出合约
 
@@ -105,4 +107,13 @@ codex exec resume <session_id> - < <prompt_file>
 1. raw/failure 目录与文件均生成。
 2. 失败记录包含 `failure_type`、`session_id`（可缺省但需标注）。
 3. 网络失败触发降级时有明确说明。
-4. 最终报告引用了 raw/failure 路径。
+4. 最终报告引用了 raw/failure 路径，且实际运行模型与请求模型一致（无静默降级）。
+
+---
+
+## 8. 版本历史
+
+| 版本 | 日期 | 变更说明 |
+|------|------|----------|
+| 1.0.0 | 2026-04-20 | 初始版本，定义 `codex exec` 非交互落盘输入、心跳、重试与失败分类归档契约 |
+| 1.1.0 | 2026-12-11 | 补齐 explicit-only YAML frontmatter；划清与 `multi-agent-orchestration`（Herdr 可视子会话）的职责边界；新增显式模型锁定（禁静默降级）、禁递归派生子代理及写任务独立 worktree 约束 |

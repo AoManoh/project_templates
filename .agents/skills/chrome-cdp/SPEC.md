@@ -1,6 +1,6 @@
 # Chrome CDP Skill 规范
 
-**版本**: 1.0.0
+**版本**: 1.1.0
 **适用范围**: 本地 Chrome remote debugging 的连接模式、授权边界、实例绑定、失败恢复与稳定复用
 
 ---
@@ -30,14 +30,14 @@
 - 用非默认 `--user-data-dir`
 - 用 `--remote-debugging-port=0`
 - 通过该 profile 目录下的 `DevToolsActivePort` 发现真实 WebSocket 端点
-- 不得作为 shared-session 失败后的自动兜底
+- 不得作为 shared-session 失败后的自动替代手段
 - 不得用于替代用户已有登录态、已有无痕窗口或当前调试现场
 
 ### 2.2 shared-session mode
 
 仅在用户明确需要现有浏览器状态时使用，例如现有登录态、已有页面上下文、人工调试现场。
 
-如果任务目标是“CDP 握手本地浏览器 / 连接已经打开的本地 Chrome / 当前窗口 / 现有 profile / 复用登录态 / 查看用户打开的文章”，本模式是唯一默认路径。不得在 shared-session 握手失败后启动 isolated instance、Playwright、Puppeteer 或新的 headless 窗口当作兜底。
+如果任务目标是“CDP 握手本地浏览器 / 连接已经打开的本地 Chrome / 当前窗口 / 现有 profile / 复用登录态 / 查看用户打开的文章”，本模式是唯一默认路径。不得在 shared-session 握手失败后启动 isolated instance、Playwright、Puppeteer 或新的 headless 窗口作为替代方案。
 
 硬要求：
 
@@ -80,6 +80,11 @@
 - 官方 Chrome 资料明确支持 remote debugging session 许可和 target 级 CDP attach
 - 官方资料没有给出“窗口级授权继承”的保证
 - 因此工程最佳实践必须写成“保持已附着 target 存活”，而不是“Chrome 天然记住整个窗口的授权状态”
+
+### 3.4 登录态写操作核验与人工专属门禁
+
+- **写操作前核对登录账号归属**：在 `shared-session` 复用已有登录态执行提交、发布、修改设置、删除等写操作前，必须先通过只读 `snap` 或只读 `eval` 确认页面当前登录账号、组织或租户与用户授权目标一致；账号不明或不匹配时立即停下请用户确认。
+- **人工专属验证与支付红线**：遇到人机验证/验证码挑战（如 Cloudflare Turnstile、reCAPTCHA、hCaptcha 等）、短信/动态口令二次验证、实名认证（KYC）或真实资金支付结算页时，必须立即停止自动化点击与脚本尝试，交由用户在可见 Chrome 窗口内亲自完成。
 
 ---
 
@@ -153,21 +158,21 @@
 ### 4.4.3 `CDP_DAEMON_CONNECT_TIMEOUT_MS`
 
 - 控制 CLI 等待 per-tab daemon 完成首次 attach 的时间
-- 默认值必须不短于 WebSocket connect timeout 与 CDP 命令 timeout 的组合
-- shared-session 模式下不得因为 6 秒级短等待就宣称 daemon 启动失败
+- 默认值必须不短于 WebSocket connect timeout 与首次授权等待 `CDP_ATTACH_APPROVAL_TIMEOUT_MS` 的组合（默认 `>= 95000` ms）
+- shared-session 模式下不得因为短等待就宣称 daemon 启动失败
 
 ### 4.4.4 用户授权等待与握手节流
 
 - shared-session 模式下，browser-level 命令（`doctor`、`list`、`windows`、`open`、`openwindow`、`incognito`）和 target-level 命令（`attach <target>`、首个 page 命令）都可能发出 Chrome debugging 握手请求
 - 这些命令必须串行执行，禁止并行发起 `doctor/list/windows` 等多个握手探针
 - 任一握手请求发出后，必须等待用户在 Chrome UI 中同意或拒绝
-- browser WebSocket `open` 不等于握手完成；只有收到第一条 CDP 命令响应后，才允许清除该 browser endpoint 的 pending 状态
+- browser WebSocket `open` 不等于握手完成；只有收到第一条 CDP 命令响应后，才允许清除该 browser endpoint 的 pending 状态。未确认首次握手前，首条 browser-level CDP 命令同样适用 `CDP_ATTACH_APPROVAL_TIMEOUT_MS`（默认 `75000` ms，给足用户切窗点击允许的时间），握手确认后的常规命令再恢复 `15000` ms 默认超时
 - 等待期间不得对同一 browser endpoint 或同一 target 反复发送新的 CDP 命令来制造新的握手请求
 - 等待超时后，必须停止当前测试任务并提示用户查看当前 Chrome 窗口里的授权请求；不得把超时描述成“没有打开窗口”
 - 超时后必须设置冷却期，冷却期内不得对同一 browser endpoint 或同一 target 重新发送握手；其他 scope 不得被全局阻断
 - 冷却期间允许 `help`、`status`、`stop` 和 `clear-pending`；`clear-pending` 只能在用户已处理授权提示或确认 pending 已过时时使用
-- `CDP_ATTACH_APPROVAL_TIMEOUT_MS` 控制 daemon 等待 `Target.attachToTarget` 授权完成的时间
-- `CDP_APPROVAL_COOLDOWN_MS` 控制授权等待超时后的重复握手抑制时间
+- `CDP_ATTACH_APPROVAL_TIMEOUT_MS`（默认 `75000` ms）控制首次 browser 握手首条命令与 daemon 等待 `Target.attachToTarget` 授权完成的时间
+- `CDP_APPROVAL_COOLDOWN_MS`（默认 `30000` ms）控制授权等待超时后的重复握手抑制时间
 
 为什么：Chrome shared-session 授权是用户显式动作。AI 反复重发同一 scope 的握手会制造多个提示、干扰用户判断，并让“未点击同意”误判成连接失败；把冷却做成全局阻断又会污染无关 endpoint / target 的正常操作。
 
@@ -257,7 +262,7 @@ CDP 的选择必须分层，不能把 browser endpoint、window 和 tab 混成�
 5. 不得跳过 `list -> target -> attach -> reuse daemon` 的顺序。
 6. 不得在无人值守模式下默认让 daemon 因 idle 退出。
 7. 不得在 Chrome 136+ 下对默认 profile 使用 remote debugging port。
-8. 不得在用户要求连接已有本地 Chrome 时启动 Playwright、Puppeteer 或新的 headless 窗口作为兜底。
+8. 不得在用户要求连接已有本地 Chrome 时启动 Playwright、Puppeteer 或新的 headless 窗口作为替代手段。
 9. 不得在授权等待超时后持续重发同一 target 的握手请求；必须提示用户查看 Chrome 授权 UI 并等待冷却。
 10. 不得把 isolated-instance mode 当作 shared-session 连接失败后的自动恢复手段；只有用户明确允许独立实例时才可启动。
 11. 不得并行执行 shared-session 的握手探针；`doctor/list/windows/open/attach` 必须串行。
@@ -268,3 +273,14 @@ CDP 的选择必须分层，不能把 browser endpoint、window 和 tab 混成�
 16. 不得把“本地浏览器握手”理解成“新开一个浏览器”；默认必须先找用户已打开的本地有头浏览器。
 17. 不得在多个 browser endpoint、多个 window 或多个 target 候选中自动猜测；必须显式绑定或让用户选择。
 18. 不得用新打开的 URL、新 profile、headless 或 isolated 实例代替用户要求的已有登录态、已有无痕窗口或当前页面。
+19. 在已登录页面执行任何写操作（发帖、提交、改配置、删除）前，不得跳过当前登录账号/租户归属核验。
+20. 不得尝试点击、绕过、等待或脚本求解人机验证（CAPTCHA / Turnstile 等）、短信二次验证、实名认证或真实资金支付页面；遇到必须立即停下交由用户在可见窗口亲自操作。
+
+---
+
+## 9. 版本历史
+
+| 版本 | 日期 | 变更说明 |
+|------|------|----------|
+| 1.0.0 | 2026-09-10 | 初始版本，定义 `shared-session` 与 `isolated-instance` 双模式、端点核验、target daemon 复用与握手节流规范 |
+| 1.1.0 | 2026-12-11 | 改为客户端中立表述；修复首次 browser-level 握手首条命令仅等 15s 的问题，统一将 `CDP_ATTACH_APPROVAL_TIMEOUT_MS` 默认值升至 75000ms 并覆盖未确认握手的首条命令；新增登录态写操作前置账号归属核验与验证码/支付/实名人工专属红线 |

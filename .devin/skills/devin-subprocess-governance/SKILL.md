@@ -20,7 +20,7 @@ triggers:
 # Devin 子进程治理 Skill
 
 **skill_id**: `devin-subprocess-governance`
-**版本**: 1.0.0
+**版本**: 1.0.1
 **output_dir**: `docs/devin-subprocess/`
 **SPEC**: [SPEC.md](./SPEC.md)
 
@@ -37,7 +37,7 @@ triggers:
 
 不同角色、不同判据或不同代码作业不得为了减少对话数塞进同一 ACP 续答链。主 Agent 可以按需求并发启动多个 `development-job`；每项作业独占 worktree、运行目录和 session 记录。
 
-内置 `run_subagent` 和其他模型提供器不属于本 Skill。
+内置 `run_subagent` 和其他模型提供器不属于本 Skill。常规需向用户展示实时进度、支持人工随时介入的交互式多会话协作，统一走 `@.agents/skills/multi-agent-orchestration/SKILL.md`（Herdr 可视窗格 + 派活面板），仅在用户显式点名调用 Devin ACP 批量推理或 `devin -p` 子进程时才进入本 Skill。
 
 ## 2. 进入门禁
 
@@ -80,7 +80,8 @@ ask 续答只减少对话次数，不减少上下文 token。缓存优化只针�
 - job ID、worktree、基线、具体条目和具体需求放在公共前缀之后；
 - 相同角色和模型使用完全一致的公共前缀，不在其中写时间戳、随机数或运行路径；
 - 不为追求缓存加入无业务内容的填充文本，也不在没有实测证据时增加预热或延迟并发；
-- 运行摘要保留原始 Input、Output 和 Cached Input 计数；真实收益由 ACP 回执和 WindsurfGate 前后差值共同判断。
+- 运行摘要保留原始 Input、Output 和 Cached Input 计数；真实收益由 ACP 回执和 WindsurfGate 前后差值共同判断；
+- 注意供应商超长上下文计费阶梯断崖（例如部分模型在单会话总上下文跨过 200K–272K tokens 后单价翻倍）：`--session-max-context-tokens` 应设在该模型超长计费阈值安全线以内，触发阈值即主动切新 ACP session，避免为省一次对话而触发整链高倍率计费。
 
 ## 5. 开发作业的提交系列门禁
 
