@@ -1,6 +1,6 @@
 # 系统化调试 Skill 规范
 
-**版本**: 2.0.3
+**版本**: 2.1.0
 **适用范围**: systematic-debugging 当前调试事实源、证据表示和声明退出门禁
 
 ---
@@ -157,6 +157,7 @@ docs/debug/YYYY-MM-DD-{scope}.md
 
 | 版本 | 变更 |
 |---|---|
+| 2.1.0 | 替换残留旧检索工具名；新增连续 2 轮修改无效强制停写转只读正反样本字段对照、排查线上差异前核对上游最新分支与实际生效配置、多入口交叉探测防单点 404 误判，以及线上死循环/失控重试优先熔断止血规则 |
 | 2.0.2 | 明确 `SPEC.md` 必须相对实际 Skill source path 加载，不得相对任务 cwd 查找；禁止用根目录 `DEBUG.md` 或自定义路径替代固定 debug 产物，并将加载/路径纳入退出门禁 |
 | 2.0.1 | 明确 diagnosis-only 完成后停止；根因明确不自动授权下游规划或 handoff；含糊的“继续/continue”继承当前 scope，不得扩权创建 requirements/development/refactor 产物 |
 | 2.0.0 | 收窄未知根因 owner；以可靠 failure oracle 取代稳定复现绝对要求；扩展非源码根因、diagnosis-only、紧急止血、blocked、授权和 development collaborator 边界；建立唯一当前调试事实源、分域事实权威、证据包及按声明类型区分的退出/handoff 门禁 |
